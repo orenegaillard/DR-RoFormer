@@ -1,0 +1,8 @@
+# Unpaired vocal pools used by both M runs from step 8,892 (paper, Section 4.3): read by msst_integration/pools.py,
+# passed to train_resumable.py with --pools <this file>. p = probability that a vocal-stem draw comes from that
+# pool; the song folders keep 1 - sum(p). Build each pool with tools/build_pool.py (44.1 kHz FLAC).
+# The paths are placeholders.
+vocals:
+  - {path: /path/to/pools/gtsinger, p: 0.10}        # GTSinger: dry studio singing, 9 languages (CC BY-NC-SA 4.0)
+  - {path: /path/to/pools/vocalset, p: 0.03}        # VocalSet: singing techniques (CC BY 4.0)
+  - {path: /path/to/pools/samples_vocals, p: 0.07}  # private collection of vocal samples (not distributable)

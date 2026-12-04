@@ -1,0 +1,591 @@
+% DR-RoFormer preprint (2026-12-04). Code, per-song scores and song lists: https://github.com/orenegaillard/DR-RoFormer
+% The M validation curves (Figure 2) are read from m_valid.dat, generated from the training logs.
+% Compile: cd paper && tectonic -X compile main.tex   (or: pdflatex main; bibtex main; pdflatex main; pdflatex main)
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\hypersetup{pdftitle={DR-RoFormer: A Dual-Rate RoPE Transformer for Vocal/Instrumental Separation}, pdfauthor={Or\`{e}ne Gaillard}, colorlinks=true, linkcolor=blue!50!black, citecolor=blue!50!black, urlcolor=blue!50!black}
+
+\raggedbottom
+\newcommand{\tbd}{\textcolor{red}{TBD}}
+\DeclareRobustCommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\drs}{DR-S}
+\newcommand{\mels}{Mel-S}
+\newcommand{\drm}{DR-M}
+\newcommand{\melm}{Mel-M}
+\newcommand{\shape}[1]{$[#1]$}
+
+\title{DR-RoFormer: A Dual-Rate RoPE Transformer\\ for Vocal/Instrumental Separation,\\ with Matched Comparisons to Mel-Band RoFormer}
+\author{Or\`{e}ne Gaillard\\ {\normalsize Independent researcher}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Band-split RoPE Transformers such as BS-RoFormer and Mel-Band RoFormer are widely used for vocal separation. In a Mel-Band RoFormer of 86.6M parameters, 59.8M sit in its 60 per-band output heads, and all of its Transformer layers run at the full STFT frame rate. We describe DR-RoFormer (Dual-Rate RoFormer), a two-stem vocals/instrumental separator that moves this capacity into a deeper and wider Transformer body operating on four-times time-patched tokens (25 frames/s), placed between short blocks that run at the full 100 frames/s. A cross-attention tokenizer with a mel-band prior compresses each STFT frame into 60 tokens and decodes a complex vocal mask; the instrumental is the mixture minus the vocal estimate, so the two outputs always sum to the mixture. The model trains in fp16 and bf16 and plugs into the open MSST training framework. We compare it with Mel-Band RoFormer trained in the same code, on the same data, with the same recipe and number of steps, at two sizes with one training run per model. At a small, MAC-matched size (15M vs.\ 26M parameters, 10k steps), DR-RoFormer improves vocal cSDR on the MUSDB18-HQ test set by a median of 2.18\,dB per song (95\% bootstrap CI over test songs 1.85--2.56\,dB; better on 49 of 50 songs). At 87M parameters (parameter-matched, 12k steps), the validation gap was about 1.5\,dB for the first 3k steps and narrowed to 0.42\,dB by the end of training, while additional data were introduced on the same schedule for both models; DR-RoFormer had already equalled the baseline's final validation score at step 7k. On the test set, the 87M model improves vocal cSDR by a median of 0.69\,dB per song (CI 0.62--0.79\,dB; better on 46 of 50 songs), and the per-song differences in vocal fullness and bleedless also favour it. The two designs differ in several components at once, and we have not run the ablations that would attribute the gain. Absolute scores are far below those of public community models trained on much more data for much longer, and we make no state-of-the-art claim.
+\end{abstract}
+
+% =====================================================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Separating the singing voice from its accompaniment is a central task of music source separation, with uses in karaoke and remixing, a cappella and instrumental extraction, and preprocessing for lyric and melody transcription~\cite{araki2025survey,wang2024melroformervocal}. Among open models, a common choice for vocals is a spectrogram model with a band-split front end and an axial Transformer: BS-RoFormer~\cite{lu2023bsroformer} and Mel-Band RoFormer~\cite{wang2023melroformer,wang2024melroformervocal}. The community trains and shares many such models with the open MSST framework~\cite{solovyev2026msst}.
+
+Mel-Band RoFormer splits the 1025 STFT bins into 60 overlapping mel bands, projects each band to a token with its own linear layer, alternates Transformer layers along time and along the band axis, and predicts a complex mask with one MLP head per band. With width $D{=}384$, six blocks and a one-hidden-layer head, 59.8M of its 86.6M parameters are in the 60 output heads (Table~\ref{tab:sizes}), and all Transformer layers process 60 tokens per frame at 100 frames/s. Two recent lines of work suggest a different allocation. A shared, input-adaptive cross-attention compressor can replace both the per-band encoders and the per-band heads with far fewer parameters~\cite{saijo2026sfc}. A Transformer body can run on time-patched tokens at a quarter of the frame rate if a fine-rate path and a gated skip connection keep the short-time detail~\cite{wu2026subroformer}. We ask whether combining the two, and spending the freed parameters on a deeper and wider body, helps a dedicated vocal model at equal parameters and compute.
+
+Answering this requires a careful comparison. Published results differ in training data, number of steps and compute by orders of magnitude, and reproduced baselines vary widely between papers: for example, recent reproductions of BS-RoFormer report MUSDB18-HQ vocal SDRs from about 5\,dB~\cite{zhang2026dbs} to 11.4\,dB~\cite{ikemiya2026mimo}, with different training setups and SDR variants. We therefore compare DR-RoFormer only with a Mel-Band RoFormer that we train ourselves, in the same code, on the same data, with the same recipe, the same number of steps and the same effective batch size, and we never compare our absolute numbers with numbers from other papers.
+
+Our contributions are:
+\begin{itemize}
+\item \textbf{DR-RoFormer}, a two-stem vocal separator that combines an STFT front end, a cross-attention spectral tokenizer with a mel-band prior~\cite{saijo2026sfc}, a fine-rate path at 100 frames/s around a $4\times$ time-patched Transformer body at 25 frames/s with gated fusion~\cite{wu2026subroformer}, and a complex vocal mask with the instrumental as the exact residual (Section~\ref{sec:method}). Every new component is a configuration switch, so ablations can return to a band-split layout.
+\item \textbf{Matched-condition comparisons} with Mel-Band RoFormer at two sizes (Section~\ref{sec:setup}): a MAC-matched small pair and a parameter-matched 87M pair, one training run per model, with full validation curves. We report fullness and bleedless separately for each stem, paired per-song differences with bootstrap confidence intervals, and, for the small pair, scores from an external benchmark with hidden references (Section~\ref{sec:results}).
+\item \textbf{Engineering for small budgets}: one model and checkpoint format that trains in fp16 on a T4 and in bf16 on newer GPUs and resumes across precisions, an MSST integration, a model-based screen for stem bleed in new multitrack data, and unpaired vocal pools inside MSST's random-mixing data loader (Sections~\ref{sec:precision} and~\ref{sec:data}).
+\end{itemize}
+
+In both pairs DR-RoFormer is ahead on the MUSDB18-HQ test set, with confidence intervals over test songs that exclude zero. On validation, its lead was about 2\,dB from step 4,000 to the end of the small runs and about 1.5\,dB during the first 3,250 steps of the 87M runs; in the 87M pair, which saw almost five times as many training examples as the small pair, it then narrowed to 0.42\,dB by the end of training (0.69\,dB on the test set). This is consistent with DR-RoFormer learning faster, but data were added during the 87M runs, so we cannot separate the effect of longer training from that of the added data, and we cannot yet say how much of the remaining gap would survive longer training or much larger datasets (Section~\ref{sec:limits}).
+
+% =====================================================================================================
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Band-split and RoFormer models.}
+BSRNN~\cite{luo2022bsrnn} splits the complex STFT into subbands, projects each with its own normalisation and linear layer, models the band and time sequences with RNNs, and predicts per-band complex masks with MLP heads. BS-RoFormer~\cite{lu2023bsroformer} replaces the RNNs with Transformer layers that alternate between the time and band axes and use rotary position embeddings (RoPE)~\cite{su2024roformer}; its authors report that learnable absolute position embeddings trained much worse in this setting. Mel-Band RoFormer~\cite{wang2023melroformer,wang2024melroformervocal} uses 60 overlapping mel-scale bands and was better than BS-RoFormer on vocals by about 0.4--0.6\,dB in the matched pairs its authors report. BandIt~\cite{watcharasupat2023bandit} also found overlapping psychoacoustic band layouts best, on cinematic audio. Other families include waveform and hybrid Demucs~\cite{defossez2019demucs,defossez2021hybrid,rouard2022htdemucs}, TFC-TDF U-Nets~\cite{kim2021kuielab,kim2023mdx23c,chen2024dttnet}, SCNet with frequency-dependent compression~\cite{tong2024scnet,yang2025bandscnet}, band-split Mamba-2 models~\cite{kim2025bsmamba2} and input-dependent band splitting~\cite{zhang2026dbs}.
+
+\paragraph{Components DR-RoFormer borrows.}
+Spectral feature compression (SFC)~\cite{saijo2026sfc} replaces band-split encoders and per-band heads with one shared module applied to every frame: $K$ learnable queries cross-attend to the $F$ frequency bins, with an additive bias initialised from a band layout, and a mirrored decoder with $F$ queries restores the full resolution. In matched experiments with 5--16M-parameter four-stem models, the authors report about $+0.5$\,dB vocal cSDR over band-split, and the band prior is necessary. SubRoformer~\cite{wu2026subroformer} combines a subband waveform front end with fine-rate blocks around a $4\times$ temporally patched Transformer body and a GEGLU-gated fusion of the fine-rate skip; in its ablations, patching by 4 instead of 1 cost 0.14\,dB on vocals, removing the skip cost 0.43\,dB and an additive skip cost 0.11\,dB. We take its dual-rate structure but not its front end, whose identity reconstruction is lossy (26.8\,dB on vocals as reported). Windowed sink attention~\cite{benetatos2025sink} showed that the time attention of trained RoFormers is mostly local, but replacing full time attention with windowed attention plus a few global sink tokens still cost about 1\,dB median SDR and about 11 bleedless points, mostly in vocal-free segments; we therefore keep full attention in the body. Local convolution in time-frequency Transformers helped in speech~\cite{saijo2024locoformer}, which motivates the convolutional mixer in our fine path. On the output side, unbounded complex ratio masks avoid the ceiling of bounded magnitude masks on vocals~\cite{kong2021decoupling}, and single-pass output formats performed similarly for vocals in a recent study of mixture-consistent separation~\cite{ikemiya2026mimo}. We did not adopt sparse mixture-of-experts layers~\cite{hu2026tfmoe,hu2026seal}, whose evidence comes from small speech models, or iterative refinement~\cite{ikemiya2026mimo}, which multiplies the compute.
+
+\paragraph{Training framework and evaluation.}
+MSST~\cite{solovyev2026msst} provides implementations of these model families, dataset layouts with random cross-song mixing, augmentations, overlap-add inference, and the community ``fullness'' and ``bleedless'' metrics. MUSDB18-HQ~\cite{rafii2019musdb18hq} results are usually reported as cSDR, the BSS Eval v4 SDR over 1-s frames with medians over frames and songs, as in SiSEC 2018 and its museval toolkit~\cite{stoter2018sisec}; the MDX challenges used the whole-track uSDR~\cite{mitsufuji2022mdx21,fabbro2024sdx23}, and SI-SDR removes the scale dependence~\cite{leroux2018sdr}. MVSep's Multisong benchmark scores uploaded estimates against hidden references~\cite{solovyev2023benchmarks}. SDR correlates only weakly with perceived separation quality~\cite{jaffe2025bakeoff}.
+
+% =====================================================================================================
+\section{DR-RoFormer}
+\label{sec:method}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, text width=2.0cm, minimum height=1.25cm, inner sep=2pt},
+  hl/.style={box, fill=gray!15},
+  >=stealth]
+% top row: left to right
+\node[box] (inp)   at (0,0)    {mixture $x$\\ \shape{B,2,L}};
+\node[box] (stft)  at (2.6,0)  {$x/\sigma$, STFT (fp32)\\ \shape{B,4,1025,T}};
+\node[box] (enc)   at (5.2,0)  {SFC encoder\\ 1025 bins $\to$ 60 tokens\\ \shape{B,60,T,D_f}};
+\node[box] (pre)   at (7.8,0)  {fine pre-block\\ 100 fps: conv mixer, time + band layers};
+\node[box] (patch) at (10.4,0) {patch $\times 4$\\ Linear($4D_f\!\to\! D_b$)\\ \shape{B,60,T/4,D_b}};
+\node[hl]  (body)  at (13.0,0) {body, 25 fps\\ $L_b\times$(time layer + band layer)};
+% bottom row: right to left
+\node[box] (unp)   at (13.0,-2.1) {un-patch\\ Linear($D_b\!\to\! 4D_f$)\\ \shape{B,60,T,D_f}};
+\node[box] (fus)   at (10.4,-2.1) {GEGLU gated fusion with skip};
+\node[box] (post)  at (7.8,-2.1)  {fine post-block\\ 100 fps: time + band layers};
+\node[box] (dec)   at (5.2,-2.1)  {SFC decoder\\ 60 tokens $\to$ 1025 bins\\ mask \shape{B,4,1025,T}};
+\node[box] (mul)   at (2.6,-2.1)  {$\hat V = M \odot X$, iSTFT, $\times\sigma$ (fp32)};
+\node[box] (out)   at (0,-2.1)    {vocals $\hat v$\\ instrumental $x-\hat v$};
+\draw[->] (inp) -- (stft);
+\draw[->] (stft) -- (enc);
+\draw[->] (enc) -- (pre);
+\draw[->] (pre) -- (patch);
+\draw[->] (patch) -- (body);
+\draw[->] (body) -- (unp);
+\draw[->] (unp) -- (fus);
+\draw[->] (fus) -- (post);
+\draw[->] (post) -- (dec);
+\draw[->] (dec) -- (mul);
+\draw[->] (mul) -- (out);
+\draw[->, dashed] (pre.south) -- ++(0,-0.4) -| node[pos=0.25, above, font=\scriptsize] {skip $X'$} (fus.north);
+\end{tikzpicture}
+\caption{DR-RoFormer. Shapes are for a batch of $B$ stereo chunks of $L$ samples with $T$ STFT frames ($T{=}801$ for 8\,s at 44.1\,kHz). The real and imaginary parts of the two channels form the 4 input and mask channels. In \drm{} the shaded body holds 93\% of the parameters (Table~\ref{tab:sizes}). The input scaling, STFT, mask multiplication, iSTFT and loss run in fp32 outside autocast.}
+\label{fig:arch}
+\end{figure*}
+
+Figure~\ref{fig:arch} shows the model. We give tensor shapes for one 8-s training chunk of 44.1-kHz stereo audio ($L = 352{,}800$ samples, $T = 801$ frames) and the hyper-parameters of the 87M configuration, \drm{} ($D_f{=}256$, $D_b{=}512$, $L_b{=}13$, $D'{=}64$); Table~\ref{tab:sizes} lists the small configuration, \drs{}. All shapes below include the batch dimension $B$.
+
+\subsection{Front end and input scaling}
+Each mixture chunk $x \in \mathbb{R}^{B\times 2\times L}$ is divided by its standard deviation $\sigma$ over channels and time (in fp32, clamped below at $10^{-5}$). The STFT (Hann window and FFT size 2048, hop 441, i.e.\ 100 frames/s, centred) gives $X \in \mathbb{C}^{B\times 2\times 1025\times 801}$. The real and imaginary parts of both channels are stacked into four real channels and multiplied by $1/\sqrt{2048}$, which keeps the network input small in fp16. Analysis followed by synthesis through the model's own forward path with an identity mask reconstructs the input at 138.7\,dB SDR, so the front end itself does not limit quality.
+
+\subsection{Spectral tokenizer (SFC encoder)}
+\label{sec:sfc}
+We re-implemented the cross-attention variant of SFC~\cite{saijo2026sfc} from the paper (no code was copied). A $3\times3$ convolution over (frequency, time) maps the 4 input channels to $D'$ channels, followed by RMSNorm~\cite{zhang2019rmsnorm}: \shape{B,64,1025,801}. Then, independently for every frame, $K{=}60$ learnable queries $E \in \mathbb{R}^{K\times D'}$ attend to the 1025 bins with 4 heads and an additive, learnable bias $P \in \mathbb{R}^{4\times K\times F}$:
+\begin{equation}
+H_t = W_o\,\mathrm{softmax}\!\left(\frac{(W_q E)(W_k Z_t)^\top}{\sqrt{d_h}} + P\right)(W_v Z_t),
+\end{equation}
+where $Z_t \in \mathbb{R}^{F\times D'}$ is frame $t$ and $d_h = D'/4$. The bias of every head is initialised from the 60-band mel layout of Mel-Band RoFormer (Slaney mel scale, binarised filters, with the DC and Nyquist bins forced into the first and last band as in MSST's implementation; 1,979 bin slots in total, i.e.\ 1.93-fold overlap). For band $k$ covering bins $[s_k, e_k]$ with centre $c_k$ and width $w_k = e_k - s_k + 1$,
+\begin{equation}
+P_{k,f} = \begin{cases} -|f - c_k|/w_k & s_k \le f \le e_k,\\ -(f - e_k) & f > e_k,\\ -(s_k - f) & f < s_k, \end{cases}
+\end{equation}
+which follows Eq.~14 of~\cite{saijo2026sfc} with the in-band sign written so that in-band bins receive values between 0 and $-0.5$. A SwiGLU feed-forward block~\cite{shazeer2020glu} (hidden width $2D'$) is added residually to $H_t$, giving \shape{B,64,60,801}. A $3\times3$ convolution over (band, time) to $D_f$ channels and RMSNorm produce the tokens \shape{B,60,801,256}. To bound activation memory, the attention is computed in chunks of 64 frames under gradient checkpointing~\cite{chen2016checkpointing}; the explicit score tensor would have frames $\times$ heads $\times$ 60 $\times$ 1025 elements.
+
+\subsection{Fine-rate path}
+The pre-block works on the tokens at 100 frames/s and width $D_f$. It contains (i) a temporal mixer: a depthwise convolution over time (kernel 7) for each band, followed by a SwiGLU block, added residually, in the spirit of local modelling in TF-Locoformer~\cite{saijo2024locoformer}; (ii) one Transformer layer along time on sequences \shape{B{\cdot}60,801,256} with RoPE on the frame index; and (iii) one Transformer layer along the band axis on sequences \shape{B{\cdot}801,60,256} with RoPE on the band index. Its output $X'$ \shape{B,60,801,256} is kept as the skip. The post-block, after fusion, repeats (ii) and (iii). All Transformer layers in the model are pre-norm (RMSNorm), use 64-dimensional heads, bias-free projections and SwiGLU feed-forward blocks with hidden size $8D/3$ rounded to a multiple of 64. The output projections of all residual branches are scaled at initialisation by $1/\sqrt{2n}$, with $n = 2L_b + 4$ residual layers.
+
+\subsection{Time-patched body}
+The tokens are zero-padded in time to a multiple of 4 (804 frames), groups of 4 frames are concatenated and projected by a linear layer from $4D_f = 1024$ to $D_b = 512$: \shape{B,60,201,512}, i.e.\ 25 frames/s. The body is $L_b = 13$ blocks, each a Transformer layer along time on \shape{B{\cdot}60,201,512} (8 heads, RoPE on the patch index, full attention) followed by one along the band axis on \shape{B{\cdot}201,60,512}; the SwiGLU hidden size is 1,344. A linear layer from $D_b$ to $4D_f$ and a reshape undo the patching, and the padding is cropped, giving $Y'$ \shape{B,60,801,256}. Because the model pads and crops internally, any input length works; tests cover lengths not seen in training.
+
+\subsection{Fusion and output head}
+The fine skip and the body output are fused with a GEGLU gate~\cite{shazeer2020glu} as in SubRoformer~\cite{wu2026subroformer}:
+\begin{equation}
+\begin{aligned}
+Y &= Y' + W_o\big(\mathrm{GELU}(W_g U)\odot W_v U\big),\\
+U &= \mathrm{RMSNorm}([X'; Y']),
+\end{aligned}
+\end{equation}
+with $W_g, W_v: 512 \to 512$ and $W_o: 512 \to 256$. After the post-block, the SFC decoder mirrors the encoder: a $3\times3$ convolution to $D'$ channels and RMSNorm \shape{B,64,60,801}; for every frame, 1025 learnable bin queries attend to the 60 tokens with a learnable bias initialised to $P^\top$; a residual SwiGLU block; and a $3\times3$ convolution over (bin, time) to 4 channels, the real and imaginary mask of each channel: $M$ \shape{B,4,1025,801}, cast to fp32. The mask is unbounded. The vocal estimate is
+\begin{equation}
+\hat V = M \odot X,\qquad \hat v = \sigma\cdot\mathrm{iSTFT}(\hat V),\qquad \hat\imath = x - \hat v,
+\end{equation}
+so $\hat v + \hat\imath = x$ exactly. With this residual instrumental, any vocal energy the model misses appears in the instrumental, and any accompaniment it keeps in the vocals is missing from the instrumental; the two stems share one error signal.
+
+\subsection{Loss}
+The loss is the one MSST uses for its RoFormers, computed on the vocals only (with the residual instrumental, the instrumental error is the negative of the vocal error):
+\begin{equation}
+\mathcal{L} = \|\hat v - v\|_1 + \sum_{w} \big\|\mathrm{STFT}_w(\hat v) - \mathrm{STFT}_w(v)\big\|_1,
+\end{equation}
+where both terms are means over elements, the second is the mean absolute difference of complex STFT coefficients, and $w \in \{4096, 2048, 1024, 512, 256\}$ are window lengths with hop 147 and FFT size $\max(w, 2048)$, without normalisation. A multi-resolution spectral term of this kind gave the largest vocal gain in one recent ablation~\cite{hung2025moiseslight}. The fullness/bleedless penalty terms implemented for later fine-tuning are disabled in all runs reported here.
+
+\subsection{Numerical precision}
+\label{sec:precision}
+We needed one model that trains in fp16 on Turing GPUs (T4, sm\_75), which have no native bf16 and no FlashAttention-2~\cite{dao2024flashattention2}, and in bf16 on newer GPUs, with runs that can move between the two. The following measures make this work.
+\begin{itemize}
+\item The input scaling, STFT, iSTFT, mask multiplication and loss run in fp32 with autocast disabled; the network input is scaled as described above.
+\item RMSNorm statistics and rotary embeddings are computed in fp32, and the residual stream of every Transformer layer, the conv mixer and the fusion is kept in fp32 (sub-layer outputs are cast up before each addition).
+\item The SFC cross-attention has two implementations with the same parameters. A reference path computes logits, bias and softmax explicitly in fp32 (used on CPU and Apple MPS). On CUDA, the biased attention runs through PyTorch's fused scaled-dot-product attention, with the bias passed as an additive mask in the compute dtype, so the large score tensor is never stored. On a T4 this was 16\% faster per micro-batch. Gradients of the two paths agreed to $1.4\times10^{-6}$ (relative) in fp32 and, in fp16 with a loss scale of 4096 as in training, to $1.4\times10^{-3}$ with a cosine similarity of 1.0000 for every encoder and decoder parameter; without loss scaling, fp16 gradients of the fused path underflowed.
+\item Weights, optimiser state and checkpoints are fp32. A dynamic loss scaler~\cite{micikevicius2018mixed} (initial scale $2^{12}$) is used only in fp16. Checkpoints also store the scheduler, the exponential moving average (EMA) of the weights and the random-number state, so a run resumes exactly, on either precision.
+\item The model has no batch-statistics layers, so gradient accumulation with different micro-batch sizes gives the same effective batch on every machine.
+\end{itemize}
+Tests check fp16 and bf16 forward and backward passes for non-finite values at normal, clipped-loud and $-80$\,dB input levels, and that a checkpoint saved under fp16 resumes under bf16 (and the reverse) with an identical fp32 loss. Before the experiments, both small models were trained for 300 steps on synthetic data in fp16 on a T4 and resumed for 300 more in bf16 on another GPU, without non-finite steps and with a continuous loss. In the experiments below, the fp16 \drs{} run skipped two optimizer updates in 10,000 steps (gradient overflows at loss scales of 65,536 and 32,768, handled by the loss scaler) and \mels{} none; in bf16, neither M run logged a non-finite step in 12,000 steps. An optional query-key normalisation switch was never needed. MSST's Mel-Band RoFormer fails under bf16 autocast because \texttt{torch.view\_as\_complex} rejects bf16 tensors; for the baseline we added an fp32 cast before that call, which does not change the result because the next operation converts to complex64.
+
+\subsection{Sizes and cost}
+\begin{table*}[t]
+\centering
+\small
+\caption{Model sizes. Parameters are counted on the MSST-built models; multiply-accumulates (MACs) per second of audio are counted with PyTorch's FLOP counter on one 8-s forward pass (MAC = FLOP/2; the STFT and element-wise operations are not counted). Step times (typical logged values) and peak allocated memory per process were measured during training: S on a T4 in fp16 at micro-batch 8 (effective batch 8); M on one RTX PRO 6000 in bf16 at micro-batch 16 with 2-step accumulation (effective batch 32), one model on the GPU (medians over steps 2,660--8,880).}
+\label{tab:sizes}
+\begin{tabular}{llrrrrr}
+\toprule
+Model & Configuration & Params & of which & GMAC & Step time & Peak memory \\
+ & & (M) & & per s & (s) & (GB) \\
+\midrule
+Mel-S & $D{=}192$, 4 blocks, 3 heads & 26.16 & heads 21.07 & 31.5 & 4.55 & 8.9 \\
+\drs{} & $D_f{=}128$, $D_b{=}256$, $L_b{=}8$, $D'{=}48$ & 14.86 & body 12.85 & 34.7 & 7.2 & 13.2 \\
+\midrule
+Mel-M & $D{=}384$, 6 blocks, 8 heads & 86.55 & heads 59.82 & 180.0 & 7.9 & 38.6 \\
+\drm{} & $D_f{=}256$, $D_b{=}512$, $L_b{=}13$, $D'{=}64$ & 87.37 & body 80.96 & 168.4 & 7.5 & 41.2 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:sizes} lists the two sizes. In \drm{}, the body holds 80.96M parameters; the SFC encoder and decoder together 0.94M; the fine pre- and post-blocks 3.76M; patching and un-patching 1.05M; and the fusion 0.66M. At M size the two models are matched on parameters (87.37M vs.\ 86.55M) and \drm{} needs 6\% fewer MACs. At S size the per-band heads make parameter matching impossible without changing the compute, so the pair is matched on MACs instead (34.7 vs.\ 31.5\,GMAC/s; \drs{} has 10\% more) and \drs{} has 43\% fewer parameters. Matched MACs do not mean matched wall-clock time: on the T4, \drs{} took about 1.6 times as long per step and 1.5 times the memory of \mels{}. Most of the difference comes from parts that work at full resolution, whose share of the cost is large at small width: in a per-module timing on the T4 (forward and backward, micro-batch 8), the SFC encoder and decoder took 1.8\,s and 1.5\,s of the 7.0\,s that the whole model took (\mels{}: 4.7\,s). At M size the order reverses: \drm{} took 7.5\,s per step against 7.9\,s for \melm{} (5\% less), with 7\% more memory. While the two M models shared one GPU during their first 2,600 steps (micro-batch $8\times4$), their step times were about 16\,s (\drm{}) and 17\,s (\melm{}).
+
+\subsection{MSST integration}
+DR-RoFormer is registered as a new \texttt{model\_type} in MSST's model factory and uses MSST's YAML configuration format, data loaders, augmentations, validation routine and chunked overlap-add inference unchanged; training runs through our resumable training script, which calls these components (Section~\ref{sec:protocol}). Its forward pass follows the Mel-Band RoFormer interface: waveform in, vocal waveform out, or the training loss when a target is given. MSST computes the instrumental at inference as mixture minus vocals. Full songs are processed by MSST's overlap-add at the training chunk length rather than in one pass, because RoPE separators have been reported to lose quality on inputs much longer than their training chunks while degrading little under 50\% overlap-add~\cite{kim2025bsmamba2,saijo2025pe}.
+
+% =====================================================================================================
+\section{Experimental setup}
+\label{sec:setup}
+
+\subsection{Matched-condition protocol}
+\label{sec:protocol}
+Each comparison is a pair: DR-RoFormer and a Mel-Band RoFormer of matched size, trained under identical conditions.
+\begin{itemize}
+\item \textbf{Same code.} Both models are trained by the same training script, which uses MSST's model factory, data loader, augmentations and validation routine and adds resumable checkpoints, the precision switch, EMA and the warm-up and cosine schedule. The baseline is MSST's own Mel-Band RoFormer implementation (pinned commit), unchanged apart from the bf16 cast in Section~\ref{sec:precision}.
+\item \textbf{Same data, recipe, steps and effective batch.} The training sections of the two configuration files of a pair are identical (a test checks this); both members of a pair see the same data schedule and the same seed.
+\item \textbf{Matched size}: on MACs for S and on parameters for M (Table~\ref{tab:sizes}).
+\item \textbf{Same evaluation}: identical inference settings and metrics; checkpoints are selected on the validation set only; the MUSDB18-HQ test set is used once per finished model.
+\item \textbf{No copied numbers}: the baseline is never represented by numbers from other papers.
+\end{itemize}
+The decision rule for the S pair was written down before the runs started: keep the design if, on validation, it beats the baseline by at least 0.3\,dB vocal SDR in both seeds without losing more than one point of vocal fullness or bleedless and without listening preferring the baseline, then confirm on the test set with a paired confidence interval that excludes zero. We did not carry out the listening check. The M comparison was not part of the original plan, which foresaw a single M-size run without a comparative claim: both M models were trained together for about their first 2,500 steps, the baseline was then paused to save compute, and it was later resumed to complete the comparison, on a replay schedule fixed from \drm{}'s run history before it resumed (Section~\ref{sec:runs}). It was evaluated with the same paired test. The recipe was fixed before the runs and not tuned for either model, and the data schedule of the M pair (Section~\ref{sec:data}) followed the dates on which the additional data became available, not the behaviour of either model.
+
+\paragraph{Baseline.} Mel-Band RoFormer with 60 bands, 8 (M) or 3 (S) heads of size 64, one Transformer layer along time and one along bands per block, and a single vocal target with the instrumental as the residual. MSST's community vocal configurations use a two-hidden-layer mask head, which at the M width gives 228M parameters, 201M of them in the heads; we use the one-hidden-layer head of the original paper~\cite{wang2023melroformer} (MSST \texttt{mask\_estimator\_depth: 1}), which gives the 86.55M of Table~\ref{tab:sizes}. Neither model depends on the input level, but they normalise it differently, and this changes what reaches the network: Mel-Band RoFormer applies RMSNorm to each band of each frame before its first linear layer (MSST's code, unchanged), so its Transformer does not see how loud a band is in a frame relative to other bands and frames, while DR-RoFormer divides the whole input chunk by one standard deviation (Section~\ref{sec:method}) and keeps these relative levels. The two designs also differ in their feed-forward blocks (SwiGLU vs.\ MSST's GELU MLP), initialisation and residual-stream precision (fp32 in DR-RoFormer, the autocast precision in the baseline). We did not ablate these differences; they are part of the compared designs.
+
+\subsection{Training recipe}
+\begin{table}[t]
+\centering
+\small
+\caption{Training recipe, identical for both members of a pair.}
+\label{tab:recipe}
+\footnotesize
+\begin{tabular}{@{}lp{2.3cm}p{2.9cm}@{}}
+\toprule
+ & S pair & M pair \\
+\midrule
+Steps & 10,000 & 12,000 \\
+Effective batch & 8 ($8\times1$) & 32 ($8\times4$, then $16\times2$) \\
+Chunk & \multicolumn{2}{p{5.4cm}}{8\,s, 44.1\,kHz stereo} \\
+Optimiser & \multicolumn{2}{p{5.4cm}}{AdamW, $\beta = (0.9, 0.95)$, no weight decay} \\
+Learning rate & \multicolumn{2}{p{5.4cm}}{$3\times10^{-4}$, 500 linear warm-up steps, cosine decay to 5\% at the last step} \\
+Gradient clip & \multicolumn{2}{p{5.4cm}}{1.0 (global norm)} \\
+Dropout & \multicolumn{2}{p{5.4cm}}{0 (attention and feed-forward)} \\
+EMA & 0.999 & 0.999 with warm-up$^{a}$ \\
+Precision & fp16, loss scaling & bf16 \\
+Validation & every 2,000 steps & every 250 steps \\
+Seed & 0 (and 1, partial) & 0 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize{$^{a}$ Decay $\min(0.999, (1{+}t)/(10{+}t))$ at step $t$, switched on at step 568 (\drm{}) and 533 (\melm{}); see Section~\ref{sec:runs}.}
+\end{table}
+
+Table~\ref{tab:recipe} gives the recipe (AdamW~\cite{loshchilov2019adamw}, here without weight decay). Training examples come from MSST's random-mixing loader: each stem of an example is an 8-s excerpt from a randomly chosen song at a random offset, re-drawn if its mean absolute amplitude is below $10^{-3}$, so vocals and accompaniment of an example usually come from different songs. MSST's stem augmentations are applied with the same settings to both models: random gain between 0.5 and 1.5 per stem; averaging a stem with up to two further excerpts of the same stem type (drawn with probabilities 0.2 and 0.02, each with a random gain); channel swap (0.5); polarity inversion (0.5); and pitch shift of up to $\pm2$ semitones (0.1). With probability 0.1 an example is made vocal-free (target set to silence, mixture set to the instrumental). Validation uses MSST's validation routine on the EMA weights; the checkpoint with the best mean validation vocal SDR is used for testing.
+
+\subsection{Data}
+\label{sec:data}
+\paragraph{Base data (S pair; M pair up to step 2,648).} The 100 training songs of MUSDB18-HQ~\cite{rafii2019musdb18hq} and 216 songs of MoisesDB~\cite{pereira2023moisesdb}, about 21\,h in total. Twenty-four MoisesDB songs (10\%, drawn with seed 0) are held out as the validation set for every run. Both datasets are collapsed to two stems: vocals (in MoisesDB all files of the vocals stem, i.e.\ lead, background and other vocals) and instrumental (everything else), with the mixture defined as their sum. Songs whose stems or sum would exceed full scale in 16-bit FLAC are scaled down as a whole.
+
+\paragraph{Additional data for the M pair.}
+We added two multitrack sources and three vocal-only sources while the M experiment was running; both models see exactly the same schedule (Table~\ref{tab:schedule}).
+\begin{itemize}
+\item \textbf{Cambridge-MT} multitracks~\cite{senior2026cambridgemt}. From the library's catalogue we excluded every MUSDB18 song (training and test, matched by artist and title), all songs by artists of the MUSDB18 test set and one further song whose title matched a test song. We obtained 218 of the remaining multitracks, built 213 into vocal/instrumental pairs by summing tracks according to rules on file and folder names (tracks with doubtful labels were dropped, so that the mixture remains exactly the sum of the two stems), and kept 126 after screening (below).
+\item \textbf{MedleyDB} v1 and v2 multitracks~\cite{bittner2014medleydb,bittner2016medleydb2}. Songs that also appear in MUSDB18 were removed by normalised artist and title (33 of v1's 122), leaving 89 + 74 songs; singer, rapper, speaker and choir stems form the vocals; room-microphone pairs and processed-sound, sampler and scratch stems were skipped. 152 songs were kept after screening. Thirteen MUSDB18 training songs, short ``Music Delta'' excerpts (8.5\,min in total) that MedleyDB lists under a different artist name, were not caught and appear twice in the M training data from step 3,551 on, and one kept Cambridge-MT song may duplicate a MUSDB18 training song; no MUSDB18 test song is among the kept songs.
+\item \textbf{Unpaired vocal pools.} GTSinger~\cite{zhang2024gtsinger} (83.1\,h of studio singing), VocalSet~\cite{wilkins2018vocalset} (9.0\,h of singing techniques) and a private collection of vocal clips from producer sample packs (18.6\,h after screening), which we do not redistribute. They are used through an extension of MSST's random-mixing loader: for each draw of the vocal stem, a pool is used with a fixed probability (0.10, 0.03 and 0.07, i.e.\ 0.20 in total) and the paired songs otherwise; within a pool, files are drawn in proportion to their length (capped at one chunk). The instrumental stem is always drawn from the songs. Pool excerpts obey the same quiet-chunk rule and augmentations as song stems.
+\end{itemize}
+Extra sources are level-matched per stem to the median active level of the MoisesDB training stems (gain limited to $\pm12$\,dB); MUSDB18-HQ and MoisesDB are not changed. Validation songs are never added to training.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Data schedule of the M pair (identical for \drm{} and \melm{}). Songs are vocal/instrumental pairs drawn by MSST's random-mixing loader; the last stage also draws the vocal stem from unpaired pools with total probability 0.20. Song counts are song folders: 13 of the MedleyDB songs duplicate MUSDB18 training songs (Section~\ref{sec:data}).}
+\label{tab:schedule}
+\footnotesize
+\begin{tabular}{@{}lrp{5.0cm}@{}}
+\toprule
+Steps & Songs & Added at the start of the stage \\
+\midrule
+0--2,648 & 316 & MUSDB18-HQ train (100) + MoisesDB train (216) \\
+2,648--3,551 & 442 & Cambridge-MT, screened (126) \\
+3,551--8,892 & 594 & MedleyDB v1+v2, screened (152) \\
+8,892--12,000 & 594 & vocal pools: GTSinger 0.10, VocalSet 0.03, vocal sample collection 0.07 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Screening multitrack data for bleed.}
+Multitrack sessions, especially live ones, leak: room and overhead microphones pick up the singer, and vocal microphones pick up the band. A training pair with voice in its ``instrumental'' teaches the model that such residue is normal. We therefore screened every new song with a trained separator before use. For a song with stems $v$ and $i$, the separator is run on each stem alone; we measure the energy of the vocals it finds in $i$, relative to the energy of $v$ (voice in the instrumental), and the energy of the non-vocal part it finds in $v$, relative to $v$ (band in the vocals). Because the separator itself makes errors, its false-alarm level is measured on clean studio stems, the 24 MoisesDB validation songs, and a song is flagged when a measure exceeds the 95th percentile of that reference by 6\,dB. For Cambridge-MT, whose labels come from file names, songs without a vocal stem are also flagged if the separator finds voice above $-20$\,dB relative to their instrumental. On Cambridge-MT, voice in the instrumental had a median of $-18.2$\,dB, against $-33.6$\,dB on the reference (thresholds $-15.8$\,dB for voice in the instrumental and $-8.8$\,dB for band in the vocals); 126 of 213 songs (9.1\,h) were kept. MedleyDB, recorded in studios and labelled by hand, was far cleaner: 6 of 89 (v1) and 5 of 74 (v2) songs were flagged. The files of the vocal sample collection were screened individually for band energy, and 565 files (2.2\,h) were removed. The separator used for screening was a \drm{} checkpoint from the same experiment (the step-2,500 EMA weights for Cambridge-MT); we discuss this in Section~\ref{sec:limits}.
+
+\paragraph{Licences.}
+Table~\ref{tab:licences} lists the sources and their terms. Several of them do not allow commercial use, so the models trained here are non-commercial research models.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Data sources and licences.}
+\label{tab:licences}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{4.15cm}@{}}
+\toprule
+Source & Use & Terms \\
+\midrule
+MUSDB18-HQ & train 100, test 50 & academic, non-commercial use; access on request \\
+MoisesDB & train 216, valid.\ 24 & non-commercial research use \\
+Cambridge-MT & 126 songs (M) & educational, non-commercial use; the library's FAQ allows non-commercial AI training \\
+MedleyDB v1, v2 & 152 songs (M) & CC BY-NC-SA 4.0 \\
+GTSinger & vocal pool (M) & CC BY-NC-SA 4.0 \\
+VocalSet & vocal pool (M) & CC BY 4.0 \\
+Vocal sample collection & vocal pool (M) & private collection from producer sample packs; not redistributed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Hardware and run history}
+\label{sec:runs}
+\paragraph{S pair.} Both models were trained at the same time on a Kaggle machine with two NVIDIA T4 GPUs (16\,GB, sm\_75), one model per GPU, in fp16 with dynamic loss scaling, over two time-limited sessions joined by checkpoint resumption. On this GPU, only PyTorch's memory-efficient and math attention kernels are available, not FlashAttention. A second seed (seed 1) was started with the identical recipe and stopped by decision after one session, at about step 5,500 for DR-S and 8,700 for Mel-S; its last validations were at steps 4,000 and 8,000, and it was not evaluated on the test set.
+
+\paragraph{M pair.} One NVIDIA RTX PRO 6000 Blackwell GPU (96\,GB, sm\_120) on a Google Cloud Spot virtual machine, bf16, PyTorch 2.15 with CUDA 13.2. The two models were trained together on this GPU (micro-batch $8\times4$ accumulation) until their checkpoints at steps 2,648 (\drm{}) and 2,540 (\melm{}). \drm{} then continued alone (micro-batch $16\times2$) to step 12,000 on the schedule of Table~\ref{tab:schedule}. \melm{} then resumed from its step-2,540 checkpoint and replayed the same schedule to step 12,000, with the same stage boundaries, data folders, micro-batch settings and learning-rate schedule (the cosine decay was set to 12,000 steps from the start for both). Apart from the stage boundaries, the replay was interrupted at steps 3,417 (a planned restart of the machine), 4,797 and 11,603 (preemptions); each time, the state saved at that exact step was restored, so no steps were lost or repeated. At every stage the data loader reported the same numbers of songs and pool files for both models (Table~\ref{tab:schedule}). The M pair used about 55 hours of this GPU in total; the S runs took about 20 (\drs{}) and 13 (\mels{}) T4-hours.
+
+Spot machines are stopped without warning. Checkpoints were written every 100 steps, and from early in the M runs a watcher on the machine's preemption notice triggered a checkpoint save within the roughly 30\,s before power-off; resumption restores the step counter, optimizer, scheduler, EMA and random state. Twice the save did not happen in time, at about step 950, when both models shared the machine, and at step 4,750 of \drm{}'s run; the runs then resumed from the last periodic checkpoint and recomputed up to about 100 steps with different random data draws. Two changes affected both models in the same way: the EMA warm-up of Table~\ref{tab:recipe} was switched on at steps 568 (\drm{}) and 533 (\melm{}), after we noticed that the EMA initialised from random weights still held most of the initialisation at the first validations (steps 250 and 500, which we therefore do not report); and the micro-batch changed from $8\times4$ to $16\times2$ at step 2,648 (part of the schedule that \melm{} replays), which leaves the effective batch unchanged.
+
+\subsection{Evaluation}
+\label{sec:eval}
+\paragraph{MUSDB18-HQ test.} The 50 test songs were never used for training, tuning or checkpoint selection. Each model separates the full songs with MSST's inference (8-s chunks, 50\% overlap with MSST's cross-fade window, no test-time augmentation, identical settings for both models); the instrumental is the mixture minus the vocals.\footnote{For the S models, MSST wrote the estimates as 24-bit PCM, which clips samples above full scale; the effect on SDR is expected to be very small for both models. The M estimates were written as floating-point files.} We report, per stem:
+\begin{itemize}
+\item \textbf{cSDR}: BSS Eval v4 SDR (museval) over 1-s frames, median over frames, then median over songs;
+\item \textbf{uSDR}: whole-song $10\log_{10}\big(\sum s^2/\sum (s-\hat s)^2\big)$, median over songs;
+\item \textbf{SI-SDR}~\cite{leroux2018sdr}, median over songs;
+\item \textbf{fullness} and \textbf{bleedless} as defined in MSST~\cite{solovyev2026msst}: with mel spectrograms in dB (FFT 4096, hop 1024, 512 mel bands, floor 80\,dB below the maximum) of the estimate and the reference and their difference $d = \mathrm{est} - \mathrm{ref}$, $\text{bleedless} = 100/(1 + \overline{d_{+}})$ and $\text{fullness} = 100/(1 + \overline{|d_{-}|})$, where $\overline{d_{+}}$ and $\overline{|d_{-}|}$ are the means over the positive and over the negative differences. Higher is better for both; bleedless penalises energy in the estimate that the reference does not have, fullness penalises missing energy;
+\item \textbf{HF SDR}: SDR on STFT bins at or above 8\,kHz (FFT 4096, hop 1024);
+\item \textbf{leak} (vocals only): vocal-estimate energy relative to mixture energy in the 1-s segments where the reference vocals are more than 40\,dB below the mixture (lower is better).
+\end{itemize}
+For each metric we compute per-song differences DR $-$ Mel, their median, a 95\% percentile-bootstrap confidence interval of that median (10,000 resamples of songs)~\cite{efron1993bootstrap} and the number of songs where DR-RoFormer is better. These intervals describe variation over songs, not over training runs.
+
+\paragraph{External benchmark (S pair).} We uploaded the S models' separations of MVSep's Multisong set (100 one-minute excerpts of real songs, references hidden~\cite{solovyev2023benchmarks}) and of its ``Synth Vocals 2026'' set (100 one-minute mixtures) to MVSep's public quality checker, which reports SDR, SI-SDR, fullness and bleedless per stem as means over the 100 excerpts. These are single submissions scored by a third party; the leaderboard entries of other systems are not matched to our conditions. The M models have not been submitted yet.
+
+\paragraph{Validation.} The 24 held-out MoisesDB songs, EMA weights, MSST's validation routine: whole-song vocal SDR (the uSDR formula), SI-SDR, fullness and bleedless, each averaged over songs. Throughout, ``validation SDR'' means this mean whole-song SDR.
+
+% =====================================================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{S pair: MUSDB18-HQ test}
+\begin{table*}[t]
+\centering
+\small
+\caption{S pair (MAC-matched, 10k steps, seed 0) on the MUSDB18-HQ test set (50 songs). DR-S and Mel-S columns are medians over songs. $\Delta$ is the median of the per-song differences DR $-$ Mel (not the difference of the medians), with its 95\% bootstrap CI over songs; mean $\Delta$ is the mean of the per-song differences; ``wins'' counts songs where DR-S is better. Higher is better except for leak.}
+\label{tab:s_musdb}
+\begin{tabular}{llrrrrr}
+\toprule
+Stem & Metric & DR-S & Mel-S & $\Delta$ [95\% CI] & mean $\Delta$ & DR wins \\
+\midrule
+Vocals & cSDR (dB) & 6.16 & 3.62 & +2.18 [+1.85, +2.56] & +2.38 & 49/50 \\
+  & uSDR (dB) & 6.86 & 4.10 & +2.28 [+1.85, +2.57] & +2.29 & 48/50 \\
+  & SI-SDR (dB) & 5.86 & 2.18 & +3.28 [+2.56, +3.70] & +3.61 & 48/50 \\
+  & fullness & 11.26 & 10.84 & +0.69 [$-$0.42, +1.66] & +0.54 & 30/50 \\
+  & bleedless & 23.67 & 12.36 & +9.57 [+6.87, +13.61] & +11.91 & 43/50 \\
+  & HF SDR, $\geq$8\,kHz (dB) & 7.40 & 3.44 & +3.15 [+2.38, +4.02] & +3.67 & 50/50 \\
+  & leak (dB, lower is better) & $-$36.96 & $-$26.87 & $-$10.40 [$-$17.44, $-$5.63] & $-$11.64 & 38/50 \\
+\midrule
+Instrumental & cSDR (dB) & 12.86 & 10.64 & +2.15 [+1.90, +2.38] & +2.73 & 50/50 \\
+  & uSDR (dB) & 12.91 & 10.45 & +2.28 [+1.85, +2.57] & +2.29 & 48/50 \\
+  & SI-SDR (dB) & 12.69 & 10.17 & +2.32 [+1.90, +2.58] & +2.33 & 48/50 \\
+  & fullness & 33.00 & 35.73 & $-$1.23 [$-$6.43, +2.48] & $-$2.15 & 23/50 \\
+  & bleedless & 45.35 & 29.73 & +12.94 [+11.88, +15.96] & +13.18 & 48/50 \\
+  & HF SDR, $\geq$8\,kHz (dB) & 11.84 & 9.15 & +3.15 [+2.38, +4.02] & +3.67 & 50/50 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:s_musdb} gives the main S result. The median per-song improvement in vocal cSDR is 2.18\,dB (CI 1.85--2.56\,dB), and DR-S is better on 49 of the 50 songs; for the instrumental it is 2.15\,dB, with DR-S better on all 50 songs. This meets the confirmation criterion we set in advance (a positive paired median difference whose CI excludes zero). The uSDR and HF-SDR differences are identical for the two stems, as they must be when the instrumental is the residual; the cSDR differences are not, because BSS Eval is not a plain energy ratio.
+
+Fullness and bleedless move differently. Bleedless improves strongly for both stems (vocals $+9.57$, instrumental $+12.94$ points, both CIs well above zero), and so does the leak measure in vocal-free passages ($-10.4$\,dB). The fullness differences have confidence intervals that include zero for both stems: $+0.69$ for vocals (CI $-0.42$ to $+1.66$, 30 wins) and $-1.23$ for the instrumental (CI $-6.43$ to $+2.48$, 23 wins). The instrumental fullness median is the only entry in Table~\ref{tab:s_musdb} where the baseline is ahead; its interval includes zero, but it is consistent with the external benchmark below. The two measures are averages of dB differences over different time-frequency regions, so a cleaner vocal estimate (higher vocal bleedless) and a slightly less full instrumental can coexist; we have not yet analysed where the instrumental deficit occurs. Above 8\,kHz, DR-S is better on every song (+3.15\,dB); the baseline's HF SDR is below its full-band uSDR (3.44 vs.\ 4.10\,dB), DR-S's is not (7.40 vs.\ 6.86\,dB).
+
+In absolute terms, both S models are weak (6.16 and 3.62\,dB vocal cSDR): they are small and were trained for 10,000 steps of 8 examples (about 178\,h of sampled audio, about 8.5 passes over the training audio) on public data only.
+
+\subsection{S pair: external benchmark}
+\begin{table}[t]
+\centering
+\small
+\caption{S pair on MVSep's quality checker (means over 100 one-minute excerpts, computed by the server; references hidden). $\Delta$ = DR-S $-$ Mel-S, computed from the rounded scores. SDR is the server's whole-excerpt SDR; MVSep entries 11404--11407.}
+\label{tab:s_mvsep}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+Set & Stem & & SDR & SI-SDR & Full. & Bleed. \\
+\midrule
+Multisong & vocals & DR-S & 5.75 & 4.19 & 10.72 & 25.14 \\
+ & & Mel-S & 4.20 & 1.66 & 9.90 & 16.29 \\
+ & & $\Delta$ & +1.55 & +2.53 & +0.82 & +8.85 \\
+\cmidrule{2-7}
+ & instr. & DR-S & 12.06 & 11.79 & 24.02 & 29.18 \\
+ & & Mel-S & 10.51 & 10.16 & 24.60 & 22.83 \\
+ & & $\Delta$ & +1.55 & +1.63 & $-$0.58 & +6.35 \\
+\midrule
+Synth Vocals & vocals & DR-S & 8.71 & 8.03 & 13.91 & 19.51 \\
+2026 & & Mel-S & 5.47 & 4.29 & 12.94 & 11.64 \\
+ & & $\Delta$ & +3.24 & +3.74 & +0.97 & +7.87 \\
+\cmidrule{2-7}
+ & instr. & DR-S & 9.44 & 8.91 & 20.93 & 26.78 \\
+ & & Mel-S & 6.20 & 4.92 & 15.68 & 19.04 \\
+ & & $\Delta$ & +3.24 & +3.99 & +5.25 & +7.74 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:s_mvsep} shows the same S models scored by MVSep's server. On Multisong, DR-S is ahead by 1.55\,dB SDR on both stems and ahead on every other metric except instrumental fullness ($-0.58$), the same weak spot as on MUSDB18-HQ. On the synthetic set it is ahead on every metric, by 3.2\,dB SDR. The top entries of the Multisong leaderboard at the time scored above 12\,dB vocal SDR; our S models are far below them and are not comparable in data or compute.
+
+\begin{table}[t]
+\centering
+\small
+\caption{S pair, validation vocal SDR (dB, mean over the 24 validation songs, EMA weights). Values were read from the training dashboard ($\pm$0.1\,dB) except the final ones of seed 0. Seed 1 was stopped after one session. With a constant EMA decay of 0.999, about 14\% of the EMA weights at step 2,000 still came from the random initialisation.}
+\label{tab:s_valid}
+\begin{tabular}{rrrrr}
+\toprule
+Step & DR-S s0 & Mel-S s0 & DR-S s1 & Mel-S s1 \\
+\midrule
+2,000 & 3.55 & 3.05 & 3.45 & 3.52 \\
+4,000 & 6.35 & 4.45 & 6.45 & 4.05 \\
+6,000 & 7.05 & 5.05 & -- & 4.85 \\
+8,000 & 7.4 & 5.5 & -- & 5.28 \\
+10,000 & 7.63 & 5.72 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=4 by 1, horizontal sep=1.2cm},
+  width=0.275\textwidth, height=4.1cm,
+  xmin=500, xmax=12250,
+  scaled x ticks=false,
+  xtick={3000,6000,9000,12000}, xticklabels={3k,6k,9k,12k},
+  xlabel={training step},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize},
+  title style={font=\small},
+  ymajorgrids, grid style={gray!25},
+  extra x ticks={2648,3551,8892}, extra x tick labels={},
+  extra x tick style={grid=major, major grid style={black!50, densely dotted}, major tick length=0pt},
+  every axis plot/.append style={line width=0.9pt},
+]
+\nextgroupplot[title={(a) vocal SDR (dB)}, legend style={font=\scriptsize, at={(0.97,0.04)}, anchor=south east, draw=none, fill=white, fill opacity=0.85, text opacity=1}, legend cell align=left]
+\addplot[color=blue!75!black] table[x=step, y=dr_sdr] {m_valid.dat};
+\addlegendentry{\drm{}}
+\addplot[color=orange!85!black, densely dashed] table[x=step, y=mel_sdr] {m_valid.dat};
+\addlegendentry{\melm{}}
+\nextgroupplot[title={(b) SDR difference (dB)}, ymin=0, ymax=1.8]
+\addplot[color=black] table[x=step, y=gap] {m_valid.dat};
+\nextgroupplot[title={(c) vocal fullness}]
+\addplot[color=blue!75!black] table[x=step, y=dr_full] {m_valid.dat};
+\addplot[color=orange!85!black, densely dashed] table[x=step, y=mel_full] {m_valid.dat};
+\nextgroupplot[title={(d) vocal bleedless}]
+\addplot[color=blue!75!black] table[x=step, y=dr_bleed] {m_valid.dat};
+\addplot[color=orange!85!black, densely dashed] table[x=step, y=mel_bleed] {m_valid.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{M pair: validation scores during training (24 held-out MoisesDB songs, EMA weights, every 250 steps from step 750; SDR is the mean whole-song SDR); panel (b) shows \drm{} $-$ \melm{}. Dotted vertical lines mark the start of the data stages of Table~\ref{tab:schedule}: Cambridge-MT at step 2,648, MedleyDB at 3,551 and the vocal pools at 8,892. Both models follow the same schedule.}
+\label{fig:m_valid}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\small
+\caption{M pair (parameter-matched, seed 0), validation scores at selected steps (24 songs, EMA weights; Figure~\ref{fig:m_valid} shows every validation). ``Songs'' is the number of paired training songs at that step; ``+P'': unpaired vocal pools in use. The SDR gap is computed before rounding. Steps 250 and 500 are not reported because the EMA still held most of its random initialisation (Section~\ref{sec:runs}).}
+\label{tab:m_valid}
+\begin{tabular}{rrrrrrrrrrr}
+\toprule
+ & & \multicolumn{4}{c}{\drm{}} & \multicolumn{4}{c}{\melm{}} & \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+Step & Songs & SDR & SI-SDR & Full. & Bleed. & SDR & SI-SDR & Full. & Bleed. & SDR gap \\
+\midrule
+1,000 & 316 & 6.22 & 4.77 & 11.41 & 24.29 & 4.73 & 2.42 & 9.67 & 15.89 & +1.50 \\
+2,500 & 316 & 7.52 & 6.56 & 11.79 & 34.18 & 6.04 & 4.54 & 10.70 & 21.79 & +1.48 \\
+3,500 & 442 & 7.93 & 7.07 & 11.95 & 38.50 & 6.60 & 5.31 & 11.03 & 26.43 & +1.33 \\
+5,000 & 594 & 8.40 & 7.63 & 12.46 & 37.08 & 7.36 & 6.34 & 12.18 & 27.51 & +1.04 \\
+7,000 & 594 & 8.85 & 8.16 & 13.50 & 36.84 & 8.11 & 7.28 & 12.99 & 30.17 & +0.74 \\
+8,750 & 594 & 9.06 & 8.41 & 14.51 & 35.31 & 8.54 & 7.80 & 13.76 & 31.89 & +0.52 \\
+9,000 & 594\,+P & 9.09 & 8.44 & 14.53 & 35.30 & 8.59 & 7.86 & 12.81 & 35.14 & +0.49 \\
+12,000 & 594\,+P & 9.26 & 8.64 & 14.54 & 35.34 & 8.84 & 8.16 & 13.61 & 35.21 & +0.42 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{S pair: validation curves and seed 1}
+
+Table~\ref{tab:s_valid} shows that the validation gap opened between 2,000 and 4,000 steps and did not close afterwards: $+1.9$\,dB at 4,000, $+2.0$ at 6,000 and $+1.9$ at 10,000 steps (seed 0), when the learning rate of both models had decayed. At 10,000 steps DR-S was also ahead on SI-SDR (about 6.7 vs.\ 4.0\,dB), fullness (about 12.6 vs.\ 11.65) and bleedless (about 32.8 vs.\ 19.6). Seed 1 reproduced the early picture: the dashboard readings of the two DR-S seeds at 2,000 and 4,000 steps agree to within their precision, and at 4,000 steps DR-S led by 2.4\,dB, with higher fullness (12.2 vs.\ 9.65) and bleedless (20.8 vs.\ 14.7). Seed 1 thus met our decision rule at 4,000 steps, and to save compute we did not continue it after its first session (DR-S had reached about 5,500 steps and Mel-S about 8,700); this departs from the plan, which applied the rule to the final checkpoints of both seeds. Because DR-S takes longer per step on the T4, we also compare at equal GPU time: DR-S at 6,000 steps (about 12.3 T4-hours) scored 7.05\,dB against 5.72\,dB for Mel-S after all 10,000 steps (about 12.9 T4-hours), although at that point the learning rate of Mel-S had fully decayed and that of DR-S had not.
+
+\subsection{M pair: validation over 12,000 steps}
+\label{sec:m_valid}
+
+\begin{table*}[t]
+\centering
+\small
+\caption{M pair (parameter-matched, 12,000 steps, seed 0) on the MUSDB18-HQ test set (50 songs), with the EMA weights of step 12,000, which were also the best validation checkpoints of both models. Same columns and conventions as Table~\ref{tab:s_musdb}.$^{a}$}
+\label{tab:m_musdb}
+\begin{tabular}{llrrrrr}
+\toprule
+Stem & Metric & DR-M & Mel-M & $\Delta$ [95\% CI] & mean $\Delta$ & DR wins \\
+\midrule
+Vocals & cSDR (dB) & 8.23 & 7.38 & +0.69 [+0.62, +0.79] & +0.82 & 46/50 \\
+  & uSDR (dB) & 8.50 & 7.75 & +0.66 [+0.61, +0.89] & +0.74 & 46/50 \\
+  & SI-SDR (dB) & 7.86 & 6.99 & +0.81 [+0.70, +1.05] & +0.07 & 46/50 \\
+  & fullness & 13.15 & 11.86 & +0.52 [+0.38, +0.84] & +0.64 & 39/50 \\
+  & bleedless & 24.90 & 26.01 & +2.84 [+1.51, +4.83] & +3.56 & 38/50 \\
+  & HF SDR, $\geq$8\,kHz (dB) & 7.89 & 7.04 & +0.36 [+0.32, +0.53] & +0.52 & 45/50 \\
+  & leak (dB, lower is better) & $-$54.69 & $-$38.89 & $-$5.51 [$-$9.56, $-$0.31] & $-$6.93 & 32/50 \\
+\midrule
+Instrumental & cSDR (dB) & 14.84 & 14.07 & +0.72 [+0.66, +0.81] & +0.83 & 48/50 \\
+  & uSDR (dB) & 14.99 & 14.32 & +0.66 [+0.61, +0.89] & +0.74 & 46/50 \\
+  & SI-SDR (dB) & 14.92 & 14.17 & +0.72 [+0.63, +0.95] & +0.77 & 46/50 \\
+  & fullness & 37.76 & 34.36 & +1.27 [$-$0.001, +1.97] & +1.37 & 31/50 \\
+  & bleedless & 49.38 & 48.26 & +1.70 [+0.89, +3.07] & +2.19 & 38/50 \\
+  & HF SDR, $\geq$8\,kHz (dB) & 12.42 & 11.80 & +0.36 [+0.32, +0.53] & +0.52 & 45/50 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\begin{minipage}{0.86\textwidth}\footnotesize
+$^{a}$ The median over songs and the median of the per-song differences need not agree: for vocal bleedless, \melm{} has the higher median over songs, but \drm{} is better on 38 of the 50 songs and the median difference is $+2.84$.
+\end{minipage}
+\end{table*}
+
+
+
+
+Figure~\ref{fig:m_valid} and Table~\ref{tab:m_valid} show the validation scores of the M pair. Up to step 3,250 the SDR gap stayed between $+1.39$ and $+1.62$\,dB, close to the S pair's. From step 3,500 ($+1.33$\,dB, still in the Cambridge-MT stage, about 50 steps before MedleyDB was added) it narrowed steadily, to $+1.04$\,dB at step 5,000, $+0.74$\,dB at step 7,000 and $+0.52$\,dB at step 8,750, then more slowly after the vocal pools were added, and over the last 1,500 steps, when the learning rate was below 9\% of its peak, it stayed between $+0.42$ and $+0.43$\,dB. At 12,000 steps \drm{} leads by 0.42\,dB SDR (9.26 vs.\ 8.84\,dB), 0.48\,dB SI-SDR and 0.93 fullness points, and the two bleedless scores differ by 0.13 points. \drm{}'s validation SDR at step 7,000 (8.85\,dB) already equalled \melm{}'s final score (8.84\,dB); at that point \drm{}'s learning rate was still 43\% of its peak and the vocal pools had not been added.
+
+Bleedless followed a different course from SDR. \drm{}'s validation bleedless rose quickly, peaked at 39.0 at step 4,250 and stayed between 34.9 and 35.4 from step 7,500 on, while its fullness rose from 11.9 at step 4,250 to 14.5 at step 8,750. \melm{}'s bleedless rose more slowly, and between the last validation before the vocal pools were added (step 8,750) and the first one after (step 9,000) it jumped from 31.9 to 35.1 while its fullness fell from 13.8 to 12.8; \drm{}'s scores did not change at that point. After that, \melm{}'s bleedless varied between 32.6 and 35.8 and ended at 35.2. With one run per model we cannot tell whether this difference in how the two models responded to the pools is systematic.
+
+\subsection{M pair: MUSDB18-HQ test}
+\label{sec:m_final}
+
+Table~\ref{tab:m_musdb} gives the test results of the M pair. The median per-song improvement in vocal cSDR is 0.69\,dB (CI 0.62--0.79\,dB), and \drm{} is better on 46 of the 50 songs; for the instrumental it is 0.72\,dB (CI 0.66--0.81\,dB, 48 songs). Every median difference favours \drm{}, and every confidence interval excludes zero except that of instrumental fullness, whose lower end is at zero. Unlike in the S pair, the vocal fullness difference has an interval above zero ($+0.52$, CI 0.38--0.84, 39 songs), while the bleedless gains are much smaller than at S size ($+2.84$ for vocals and $+1.70$ for the instrumental, against $+9.57$ and $+12.94$). Vocal bleedless differences vary widely between songs: \drm{} is worse by more than 10 points on 7 songs and better by more than 10 on 8, which is why the median over songs and the median difference disagree (note a of Table~\ref{tab:m_musdb}). In vocal-free passages, \drm{} leaves less energy in the vocal estimate ($-5.51$\,dB, CI $-9.56$ to $-0.31$\,dB).
+
+Means and medians of the differences agree except for vocal SI-SDR (mean $+0.07$\,dB, median $+0.81$\,dB). The mean is pulled down by one song with very quiet vocals, about 26\,dB below the accompaniment (PR -- Happy Daze), on which \drm{}'s vocal estimate is almost silent (SI-SDR $-52.8$\,dB, fullness 2.2, against $-2.9$\,dB and 22.1 for \melm{}); without this song the mean difference is $+1.09$\,dB. Both models score about 0\,dB cSDR on this song, and DR-S was also worse than Mel-S on it. Missing quiet vocals altogether is a failure that medians hide and that a listener would notice. The test gap in SDR is larger than the final validation gap ($+0.69$ vs.\ $+0.42$\,dB), but the two are measured on different songs and aggregated differently: medians of per-song cSDR differences on the 50 test songs, against the difference of mean whole-song SDRs on the 24 validation songs.
+
+In absolute terms the M models reach 8.23\,dB (\drm{}) and 7.38\,dB (\melm{}) median vocal cSDR. This is well above the S models (6.16 and 3.62\,dB), which were smaller and saw less data and fewer training examples, but still far below public community models, which are trained on much larger datasets for much longer.
+
+\subsection{Diagnostics}
+\label{sec:diag}
+\begin{table}[t]
+\centering
+\small
+\caption{Tokenizer ceiling (oracle input, body removed, 1,500 steps on real songs; SDR in dB, overall and by frequency region). Neither model had converged.}
+\label{tab:ceiling}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Tokenizer (params) & all & 0--1k & 1--4k & 4--11k & 11--22k \\
+\midrule
+SFC, S width (0.71M) & 8.99 & 9.30 & 8.41 & 7.91 & 9.51 \\
+band-split, Mel-S (24.1M) & 10.50 & 10.84 & 10.02 & 8.22 & 8.49 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Tokenizer ceiling.} Each frame passes through only 60 tokens of width $D'$ (48 at S) in the SFC tokenizer, against one 192-dimensional token per band followed by a per-band head in Mel-S. Before the S runs, we measured an upper bound for each tokenizer by giving it the answer: the encoder received the mixture together with the true vocals, the body was removed, and the decoder was trained to output the vocal mask. Table~\ref{tab:ceiling} shows that the SFC ceiling was 1.5\,dB lower overall after 1,500 steps, with the largest deficit at 0--4\,kHz, where most vocal energy lies, and a higher ceiling above 11\,kHz. Both ceilings were measured early in training, so they are loose bounds; the lower SFC ceiling did not prevent DR-S from beating Mel-S by about 2\,dB, but whether it limits better-trained models is open.
+
+% =====================================================================================================
+\section{Discussion and limitations}
+\label{sec:limits}
+
+\paragraph{What the results show.} In two matched experiments, DR-RoFormer beat Mel-Band RoFormer on the MUSDB18-HQ test set by a median of 2.18\,dB vocal cSDR per song at the small, MAC-matched size and 0.69\,dB at the 87M, parameter-matched size, with confidence intervals over test songs that exclude zero and better scores on 49 and 46 of the 50 songs; at the small size the direction also held on MVSep's two benchmarks. The S pair is matched on MACs, not on parameters (14.9M vs.\ 26.2M) or GPU time. The M pair compares the two designs at equal parameters, with 6\% fewer MACs for DR-RoFormer, but it does not isolate the move of the head parameters into the body: both pairs change several components at once (tokenizer, dual-rate structure, input normalisation, convolutional mixer, fusion, feed-forward type, initialisation and residual precision), and we have not run the ablations that would attribute the gain. One plausible contributor to the large bleedless and leak gains at S size is the input normalisation, since only DR-RoFormer's network sees the relative level of each band in each frame (Section~\ref{sec:protocol}); we have not tested this.
+
+\paragraph{How the gap changed with training.} The M curves show that much of DR-RoFormer's early lead did not persist. The validation gap was about 1.5\,dB until step 3,250, narrowed steadily afterwards and settled at 0.42\,dB, and \drm{} had equalled \melm{}'s final validation score after 7,000 of the 12,000 steps. The S pair, in which the gap did not narrow between 4,000 and 10,000 steps, saw 80,000 training examples ($10{,}000\times8$), against 384,000 ($12{,}000\times32$) for the M pair, and after 80,000 examples (step 2,500) the M gap was still 1.48\,dB. One reading is that DR-RoFormer learns faster and that the baseline closes part of the gap with more training, so that the 2.18\,dB of the S pair describe an early stage of training rather than a final ranking. Another is that the baseline gains more from the added data: the gap started to narrow at step 3,500, after Cambridge-MT had been added and shortly before MedleyDB was. The M runs cannot separate the two, and model size and batch size also differ between the pairs. Over the last 1,500 M steps the gap was constant, but the learning rate was then close to its floor, which says little about longer schedules. Whether a gap of 0.4--0.7\,dB survives much longer training or much larger datasets is the main open question; answering it needs both models trained on a large dataset with the same recipe.
+
+\paragraph{One seed per size.} Each comparison has one complete seed. The second S seed was validated only up to step 4,000 (DR-S) and 8,000 (Mel-S), where it showed the same direction as seed 0, and was not tested. The confidence intervals and win counts describe variation over test songs; they do not include the variation between training runs, which we have not measured at either size.
+
+\paragraph{Recipe.} Both models were trained with one recipe (learning rate, warm-up, schedule, batch size, augmentation), fixed before the experiments and not tuned for either model. A recipe tuned for Mel-Band RoFormer, for example with a different learning rate, could change the comparison. MSST's own training script and its default optimiser settings were not used. The low absolute score of the S baseline (3.62\,dB vocal cSDR) shows that both small models were far from well trained; the comparison is between two models trained with the same short recipe, not between each model at its best.
+
+\paragraph{Data.} Our training data are small: about 21\,h of paired songs for the S pair and, by the end of the M schedule, about 40\,h of paired songs plus about 110\,h of unpaired singing. Community models are typically trained on much larger private datasets. An architectural gain measured at this scale may shrink or grow with more data; only a matched experiment at that scale can tell. The absolute scores of our models are far below those of public models, and we make no claim of state-of-the-art performance.
+
+\paragraph{Data added during training.} In the M pair, data were added at steps 2,648, 3,551 and 8,892. The schedule is identical for both models, so the comparison stays matched, but the M curves after step 2,648 mix the effects of training and of data, and the M results describe this particular schedule; the two models also responded differently to the vocal pools (Section~\ref{sec:m_valid}). The bleed screening of the added data used a \drm{} checkpoint, one of the two compared models. Both models train on the same screened data, but the selection could favour songs that \drm{} separates well; we have not measured this effect. The validation songs were used for checkpoint selection and as the clean reference of the screening thresholds; the test set was used for neither.
+
+\paragraph{Metrics and listening.} SDR correlates only weakly with perceived quality~\cite{jaffe2025bakeoff}, and fullness and bleedless are heuristic spectrogram measures. We have not yet run a listening test. At the S size most of the measured gain was in bleedless, and the instrumental fullness of DR-S was slightly lower than that of the baseline on two test sets (with an interval including zero on MUSDB18-HQ); at the M size the bleedless gains were smaller and the vocal fullness difference had an interval above zero, so the two sizes do not balance fullness and bleedless in the same way. The listening check of our decision rule was not done, and the complete vocal miss on one test song (Section~\ref{sec:m_final}) shows what such a check can catch.
+
+\paragraph{Cost.} Matched MACs did not give matched speed at the S size: DR-S needed about 1.6 times the T4 time per step, although at equal T4 time it was still ahead on validation (Table~\ref{tab:s_valid}). At the M size \drm{} needed 6\% fewer MACs and 5\% less time per step than \melm{}, so equalling \melm{}'s final validation score after 7,000 of 12,000 steps took a little over half of \melm{}'s GPU time.
+
+% =====================================================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+DR-RoFormer replaces Mel-Band RoFormer's per-band encoders and heads with a shared cross-attention tokenizer and spends the parameters on a deeper and wider Transformer body that runs at a quarter of the frame rate between short full-rate blocks. Against a Mel-Band RoFormer trained in the same code, on the same data, with the same recipe and number of steps, it improved vocal cSDR on the MUSDB18-HQ test set by a median of 2.18\,dB per song at a small, MAC-matched size and 0.69\,dB at 87M parameters, with confidence intervals over test songs above zero in both cases (one training run per model). In the 87M experiment, the advantage shrank as training went on and data were added: the validation gap narrowed from about 1.5\,dB to 0.42\,dB, and DR-RoFormer equalled the baseline's final validation score after 7,000 of the 12,000 steps. The open questions are which components carry the gain, how much it varies between training runs, whether it holds with much longer training and much larger datasets, and whether listeners hear it.
+
+\section*{Code and reproducibility}
+The model, the configuration files of both sizes for DR-RoFormer and for the matched Mel-Band RoFormer baseline, the training script (resumable across machines and precisions), the evaluation script (cSDR, uSDR, SI-SDR, fullness, bleedless, HF SDR, leak, paired bootstrap), the data screening tool and the unpaired-pool loader are written for MSST; an installation script registers the model in an MSST checkout at a pinned commit (\texttt{1523206d}). A test suite covers shapes for unseen lengths, front-end reconstruction, mixture consistency, fp16/bf16 numerical safety, cross-precision resumption and the training and evaluation paths. The code is released under the MIT licence at \url{https://github.com/orenegaillard/DR-RoFormer}, together with the per-song test scores of the four models, the M validation curves and the song lists of the paired training and validation data. The trained weights are not released with this version.
+
+\section*{Use of AI tools}
+This work was carried out with extensive help from an AI assistant (Claude, Anthropic). It was used to read and summarise the literature, to develop and implement the architecture, the training and evaluation scripts and the data tools, to run and monitor the cloud training, and to draft the text of this paper. The experiments were run as described in Section~\ref{sec:setup}; every number in the paper was taken from the training logs and evaluation outputs, and every reference was checked against the cited work. The author directed the project and is responsible for the content of the paper.
+
+\section*{Acknowledgements}
+We thank Nicolas Oulianov (Neural Analog) for providing the Google Cloud compute used for the 87M experiments.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\end{document}
