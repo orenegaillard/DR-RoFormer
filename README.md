@@ -1,8 +1,10 @@
 # DR-RoFormer: a vocals / instrumental separator for MSST
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24891525.svg)](https://doi.org/10.5281/zenodo.24891525)
+
 DR-RoFormer (Dual-Rate RoFormer) is a 2-stem (vocals / instrumental) music source separation model, built as a plug-in for ZFTurbo's [Music-Source-Separation-Training](https://github.com/ZFTurbo/Music-Source-Separation-Training) (MSST). It is compared against a Mel-Band RoFormer trained in the same code, on the same data, with the same recipe and number of steps.
 
-**Paper:** Orène Gaillard, *DR-RoFormer: A Dual-Rate RoPE Transformer for Vocal/Instrumental Separation, with Matched Comparisons to Mel-Band RoFormer*, 2026 (arXiv link coming). Source: `paper/`.
+**Paper:** Orène Gaillard, *DR-RoFormer: A Dual-Rate RoPE Transformer for Vocal/Instrumental Separation, with Matched Comparisons to Mel-Band RoFormer*, preprint, Zenodo, 2026. [doi:10.5281/zenodo.24891525](https://doi.org/10.5281/zenodo.24891525). PDF and LaTeX source: `paper/`.
 
 ## Results (MUSDB18-HQ test set, 50 songs)
 
@@ -24,7 +26,7 @@ The trained weights are not released with this version.
 
 | Document | What it is |
 |---|---|
-| `paper/` | The paper (LaTeX source, bibliography, validation-curve data) |
+| `paper/` | The paper (PDF, LaTeX source, bibliography, validation-curve data) |
 | `DESIGN.md` | The design written before implementation: three candidate architectures, the choice of DR-RoFormer, and the evidence behind each component |
 | `TRAINING_PLAN.md` | The training and ablation plan written before the runs (the runs actually done are described in the paper) |
 | `LIT_SUMMARY.md`, `notes/` | The literature review behind the design: a design-space map and one note per paper |
@@ -359,11 +361,14 @@ Each switch can be set in the YAML or on the command line with `--set`, for exam
 
 ```bibtex
 @misc{gaillard2026drroformer,
-  title  = {{DR-RoFormer}: A Dual-Rate {RoPE} Transformer for Vocal/Instrumental Separation,
-            with Matched Comparisons to {Mel-Band RoFormer}},
-  author = {Gaillard, Or{\`e}ne},
-  year   = {2026},
-  note   = {Preprint}
+  title     = {{DR-RoFormer}: A Dual-Rate {RoPE} Transformer for Vocal/Instrumental Separation,
+               with Matched Comparisons to {Mel-Band RoFormer}},
+  author    = {Gaillard, Or{\`e}ne},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.24891525},
+  url       = {https://doi.org/10.5281/zenodo.24891525},
+  note      = {Preprint}
 }
 ```
 

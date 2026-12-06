@@ -528,7 +528,32 @@ Table~\ref{tab:m_musdb} gives the test results of the M pair. The median per-son
 
 Means and medians of the differences agree except for vocal SI-SDR (mean $+0.07$\,dB, median $+0.81$\,dB). The mean is pulled down by one song with very quiet vocals, about 26\,dB below the accompaniment (PR -- Happy Daze), on which \drm{}'s vocal estimate is almost silent (SI-SDR $-52.8$\,dB, fullness 2.2, against $-2.9$\,dB and 22.1 for \melm{}); without this song the mean difference is $+1.09$\,dB. Both models score about 0\,dB cSDR on this song, and DR-S was also worse than Mel-S on it. Missing quiet vocals altogether is a failure that medians hide and that a listener would notice. The test gap in SDR is larger than the final validation gap ($+0.69$ vs.\ $+0.42$\,dB), but the two are measured on different songs and aggregated differently: medians of per-song cSDR differences on the 50 test songs, against the difference of mean whole-song SDRs on the 24 validation songs.
 
-In absolute terms the M models reach 8.23\,dB (\drm{}) and 7.38\,dB (\melm{}) median vocal cSDR. This is well above the S models (6.16 and 3.62\,dB), which were smaller and saw less data and fewer training examples, but still far below public community models, which are trained on much larger datasets for much longer.
+\begin{table*}[t]
+\centering
+\small
+\caption{Published MUSDB18-HQ test results for vocals (cSDR, median over the 50 songs), with our M models for scale. These rows are \emph{not} matched to our conditions: training data, training length and hardware differ. All published rows are dedicated per-stem models except SCNet-large (one 4-stem model).}
+\label{tab:context}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llllr@{}}
+\toprule
+Model & Params & Training data & Training & cSDR (dB) \\
+\midrule
+BS-RoFormer, $L{=}6$~\cite{lu2023bsroformer} & 72.2M & MUSDB18-HQ & 16 V100, batch 64, about 1 week & 10.66 \\
+Mel-Band RoFormer, $L{=}6$~\cite{wang2023melroformer} & 84.2M & MUSDB18-HQ & 16 V100, batch 96 & 11.21 \\
+BS-RoFormer, $L{=}6$, reproduced~\cite{ikemiya2026mimo} & 72.2M & MUSDB18-HQ & $10^6$ steps, batch 96, 8-s chunks & 11.40 \\
+SCNet-large~\cite{tong2024scnet} & 41.2M & MUSDB18-HQ & 8 V100, 130 epochs & 10.86 \\
+BS-RoFormer, $L{=}12$~\cite{wang2024melroformervocal} & 93.4M & MUSDB18-HQ & 400k steps, batch 64, 8 A100, $\approx$40 days & 11.49 \\
+Mel-Band RoFormer, $L{=}12$~\cite{wang2024melroformervocal} & 105M & MUSDB18-HQ & same & 12.08 \\
+BS-RoFormer, $L{=}12$ (SDX'23)~\cite{lu2023bsroformer} & 93.4M & + 450 in-house songs & 16 A100, batch 128, 4 weeks & 12.72 \\
+\midrule
+Mel-Band RoFormer (\melm{}, ours) & 86.6M & $\approx$40\,h paired + 110\,h pools & 12k steps, batch 32, 8-s chunks & 7.38 \\
+DR-RoFormer (\drm{}, ours) & 87.4M & same & same & 8.23 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+In absolute terms the M models reach 8.23\,dB (\drm{}) and 7.38\,dB (\melm{}) median vocal cSDR. This is well above the S models (6.16 and 3.62\,dB), which were smaller and saw less data and fewer training examples, but far below published results (Table~\ref{tab:context}). Those results are not matched to our conditions: the published models were trained mostly on MUSDB18-HQ alone, which is less paired data than ours, but for far longer. The reproduction of BS-RoFormer in~\cite{ikemiya2026mimo} saw 96 million training chunks of 8\,s ($10^6$ steps $\times$ 96), 250 times more than each of our M models (384{,}000), and the 12.08\,dB of Mel-Band RoFormer rest on 400{,}000 steps at batch 64 (25.6 million examples, about 67 times ours, roughly 7{,}700 A100-hours)~\cite{wang2024melroformervocal}. MSST's own MUSDB18-HQ-only checkpoints list 9.2--11.4\,dB for vocals, measured with MSST's SDR rather than cSDR.\footnote{\url{https://github.com/ZFTurbo/Music-Source-Separation-Training/blob/main/docs/pretrained_models.md}, section ``Multi-stem models (MUSDB18HQ)''.} Our comparison is between two models trained with the same short recipe; it says nothing yet about how either would score after training of that length.
 
 \subsection{Diagnostics}
 \label{sec:diag}
