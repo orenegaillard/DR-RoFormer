@@ -229,6 +229,19 @@ python msst_integration/train_resumable.py ... --precision bf16 --batch_size 8 -
   - `data_sec_per_step`, the time spent waiting for the data loader (well above 0 means the CPU is the bottleneck);
   - each validation result. A failed validation is logged and training continues; the final weights are always validated once.
 
+### Free Colab: MUSDB18-HQ-only comparison
+
+[`notebooks/colab_musdb_only.ipynb`](notebooks/colab_musdb_only.ipynb) ([open in Colab](https://colab.research.google.com/github/orenegaillard/DR-RoFormer/blob/main/notebooks/colab_musdb_only.ipynb)) trains DR-RoFormer S and Mel-RoFormer S with the paper protocol:
+- training data: MUSDB18-HQ train only, with the official 14 validation songs held out;
+- one score on MUSDB18-HQ test at the end.
+
+It runs on a free T4, one time-limited session after another, and keeps everything in a Google Drive folder:
+- the data is built once and stored as a zip;
+- each run is copied to Drive every 30 min;
+- a lock stops the same model from training in two sessions.
+
+Each session is: pick the model, then Run all. The notebook's first cell explains the Drive setup.
+
 ### Kaggle in practice
 
 1. **Notebook settings:** "GPU T4 ×2" and Internet on (needs a phone-verified account). Attach the code and data datasets.
