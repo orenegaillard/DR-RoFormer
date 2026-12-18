@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import math
-from typing import List, Tuple
+from typing import List, Sequence, Tuple
 
 import torch
 
@@ -44,6 +44,18 @@ def mel_band_ranges(n_bands: int, sample_rate: int = 44100, n_fft: int = 2048) -
         covered.update(range(s, e + 1))
     assert covered == set(range(n_bins)), "mel layout leaves bins uncovered"
     return [tuple(r) for r in ranges]
+
+
+def ranges_from_sizes(freqs_per_bands: Sequence[int], n_bins: int) -> List[Tuple[int, int]]:
+    """Contiguous inclusive bin ranges from band sizes (BS-RoFormer's freqs_per_bands); they must cover all bins."""
+    sizes = [int(f) for f in freqs_per_bands]
+    if sum(sizes) != n_bins or min(sizes) < 1:
+        raise ValueError(f"freqs_per_bands must be positive and sum to {n_bins} STFT bins, got sum {sum(sizes)}")
+    out, s = [], 0
+    for f in sizes:
+        out.append((s, s + f - 1))
+        s += f
+    return out
 
 
 def band_prior_bias(ranges: List[Tuple[int, int]], n_bins: int) -> torch.Tensor:

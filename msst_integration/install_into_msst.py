@@ -5,8 +5,10 @@
   * adds `model_type: dr_roformer` to utils/settings.py:get_model_from_config
   * adds 'dr_roformer' to INTERNAL_LOSS_MODELS (the model computes its own L1 + multi-STFT loss,
     exactly like MSST's mel_band_roformer)
+  * adds `model_type: mel_roformer_official_loss` (baseline #2: MSST's official Mel-RoFormer + the same loss,
+    dr_roformer/official_mel.py) to the factory and INTERNAL_LOSS_MODELS
   * copies ./configs/* -> <msst>/configs/dr_project/
-  * makes MSST's Mel-Band RoFormer bf16-safe (one-line upcast before view_as_complex; see BF16_*)
+  * makes MSST's Mel-Band RoFormer and BS-RoFormer bf16-safe (one-line upcast before view_as_complex; see BF16_*)
 
 Usage: python msst_integration/install_into_msst.py [--msst_root PATH] [--symlink]
 """
@@ -23,12 +25,21 @@ FACTORY_ENTRY = ("    elif model_type == 'dr_roformer':\n"
                  "        from models.dr_roformer import DRRoFormer\n"
                  "        model = DRRoFormer(**dict(config.model))\n")
 LOSS_ANCHOR = "        'mel_band_roformer',\n"
+OFFICIAL_FACTORY_ENTRY = ("    elif model_type == 'mel_roformer_official_loss':\n"
+                          "        from models.dr_roformer.official_mel import MelRoFormerOfficialLoss\n"
+                          "        model = MelRoFormerOfficialLoss(**dict(config.model))\n")
+OFFICIAL_LOSS_ENTRY = "        'mel_roformer_official_loss',\n"
 # bf16 fix for the baseline: torch.view_as_complex rejects bfloat16, so MSST's Mel-Band RoFormer
 # crashes under bf16 autocast (MSST itself only uses fp16 AMP). Upcasting the masks to fp32 first
 # is numerically a no-op here: the next line casts them to complex64 anyway.
 BF16_FILE = os.path.join("models", "bs_roformer", "mel_band_roformer.py")
 BF16_OLD = "        masks = torch.view_as_complex(masks)\n"
 BF16_NEW = "        masks = torch.view_as_complex(masks.float())  # dr_project: bf16-safe (view_as_complex rejects bf16)\n"
+# Same one-line upcast for MSST's BS-RoFormer (baseline 2, configs/baseline/config_vocals_bs_roformer_S30.yaml): it hit
+# the same crash on the first bf16 run, 2026-12-15 (variable named `mask` there).
+BF16_BS_FILE = os.path.join("models", "bs_roformer", "bs_roformer.py")
+BF16_BS_OLD = "        mask = torch.view_as_complex(mask)\n"
+BF16_BS_NEW = "        mask = torch.view_as_complex(mask.float())  # dr_project: bf16-safe (view_as_complex rejects bf16)\n"
 LOSS_ENTRY = "        'dr_roformer',\n"
 # The MSST commit every test ran against. Matched comparisons need the same baseline code in every
 # session, so a different checkout gets a loud warning (tools/gpu_check.sh pins this commit).
@@ -69,6 +80,10 @@ def main():
     if LOSS_ENTRY not in s:
         assert LOSS_ANCHOR in s, "INTERNAL_LOSS_MODELS anchor not found"
         s = s.replace(LOSS_ANCHOR, LOSS_ANCHOR + LOSS_ENTRY, 1)
+    if "model_type == 'mel_roformer_official_loss'" not in s:
+        s = s.replace(FACTORY_ANCHOR, OFFICIAL_FACTORY_ENTRY + FACTORY_ANCHOR, 1)
+    if OFFICIAL_LOSS_ENTRY not in s:
+        s = s.replace(LOSS_ANCHOR, LOSS_ANCHOR + OFFICIAL_LOSS_ENTRY, 1)
     open(settings, "w").write(s)
 
     mb = os.path.join(root, BF16_FILE)
@@ -76,6 +91,11 @@ def main():
     if BF16_NEW not in t:
         assert BF16_OLD in t, f"bf16 patch anchor not found in {BF16_FILE}"
         open(mb, "w").write(t.replace(BF16_OLD, BF16_NEW, 1))
+    bs = os.path.join(root, BF16_BS_FILE)
+    t = open(bs).read()
+    if BF16_BS_NEW not in t:
+        assert BF16_BS_OLD in t, f"bf16 patch anchor not found in {BF16_BS_FILE}"
+        open(bs, "w").write(t.replace(BF16_BS_OLD, BF16_BS_NEW, 1))
 
     cfg_dst = os.path.join(root, "configs", "dr_project")
     if os.path.isdir(os.path.join(PROJECT, "configs")):

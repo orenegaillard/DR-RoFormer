@@ -18,7 +18,7 @@ from torch import nn
 from torch.utils.checkpoint import checkpoint
 
 from .bands import band_prior_bias
-from .layers import RMSNorm, SwiGLU
+from .layers import L2RMSNorm, RMSNorm, SwiGLU
 
 SFC_ATTN_IMPLS = ("manual", "sdpa", "auto")
 
@@ -155,13 +155,16 @@ class SFCDecoder(nn.Module):
 
 
 class BandSplitEncoder(nn.Module):
-    """Mel band-split tokenizer (ablation B1): per band RMSNorm + Linear over its (bins x 2C) values."""
+    """Band-split tokenizer: per band RMSNorm + Linear over its (bins x 2C) values, flattened bin-major
+    (f, channel, re/im). Mel bands: ablation B1. With BS-RoFormer's bands and norm="l2" it is BS-RoFormer's
+    BandSplit exactly (its (f s c) packing is the same order), so its weights load (tokenizer bs_bandsplit)."""
 
-    def __init__(self, ranges: List[Tuple[int, int]], in_ch: int, out_dim: int):
+    def __init__(self, ranges: List[Tuple[int, int]], in_ch: int, out_dim: int, norm: str = "rms"):
         super().__init__()
         self.ranges = ranges
         dims = [(e - s + 1) * in_ch for s, e in ranges]
-        self.norms = nn.ModuleList([RMSNorm(d) for d in dims])
+        Norm = {"rms": RMSNorm, "l2": L2RMSNorm}[norm]
+        self.norms = nn.ModuleList([Norm(d) for d in dims])
         self.projs = nn.ModuleList([nn.Linear(d, out_dim) for d in dims])
 
     def forward(self, xr: torch.Tensor) -> torch.Tensor:             # [B, C_in, F, T]
@@ -173,11 +176,14 @@ class BandSplitEncoder(nn.Module):
 
 
 class BandMaskHeads(nn.Module):
-    """Per-band MLP (D -> mult*D, Tanh -> 2*out, GLU) mask heads; overlapping bins averaged."""
+    """Per-band MLP (D -> mult*D, Tanh -> 2*out, GLU) mask heads; overlapping bins averaged. final_norm: an
+    L2RMSNorm over the tokens first, as BS-RoFormer's final_norm before its mask estimators (bs_bandsplit)."""
 
-    def __init__(self, ranges: List[Tuple[int, int]], in_dim: int, out_per_bin: int, n_bins: int, mult: int = 4):
+    def __init__(self, ranges: List[Tuple[int, int]], in_dim: int, out_per_bin: int, n_bins: int, mult: int = 4,
+                 final_norm: bool = False):
         super().__init__()
         self.ranges, self.out_per_bin, self.n_bins = ranges, out_per_bin, n_bins
+        self.norm = L2RMSNorm(in_dim) if final_norm else None
         self.mlps = nn.ModuleList([
             nn.Sequential(nn.Linear(in_dim, mult * in_dim), nn.Tanh(),
                           nn.Linear(mult * in_dim, 2 * (e - s + 1) * out_per_bin), nn.GLU(dim=-1))
@@ -189,6 +195,8 @@ class BandMaskHeads(nn.Module):
 
     def forward(self, tok: torch.Tensor) -> torch.Tensor:            # [B, K, T, D]
         B, K, T, _ = tok.shape
+        if self.norm is not None:
+            tok = self.norm(tok)
         acc = tok.new_zeros(B, T, self.n_bins, self.out_per_bin, dtype=torch.float32)
         for k, ((s, e), mlp) in enumerate(zip(self.ranges, self.mlps)):
             m = mlp(tok[:, k]).float().reshape(B, T, e - s + 1, self.out_per_bin)

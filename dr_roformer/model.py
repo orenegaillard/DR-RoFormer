@@ -24,8 +24,8 @@ import torch.nn.functional as F
 from torch import nn
 from torch.utils.checkpoint import checkpoint
 
-from .bands import mel_band_ranges, mel_filterbank
-from .layers import GatedFusion, TemporalConvMixer, TransformerLayer, scale_residual_outputs
+from .bands import mel_band_ranges, mel_filterbank, ranges_from_sizes
+from .layers import GatedFusion, GeluFFN, SelfAttention, SwiGLU, TemporalConvMixer, TransformerLayer, scale_residual_outputs
 from .tokenizers import BandMaskHeads, BandSplitEncoder, SFCDecoder, SFCEncoder
 
 
@@ -41,9 +41,14 @@ class DRRoFormer(nn.Module):
         stft_hop_length: int = 441,
         stft_win_length: int = 2048,
         input_norm: str = "std",               # "std" | "none"
+        zero_dc: bool = False,                 # zero the DC bin of the estimate (BS-RoFormer's zero_dc)
         # tokenizer
         num_bands: int = 60,
-        tokenizer: str = "sfc",                # "sfc" | "mel_bandsplit"   (ablation B1)
+        tokenizer: str = "sfc",                # "sfc" | "mel_bandsplit" (ablation B1) | "bs_bandsplit" (BS-RoFormer's)
+        freqs_per_bands: Optional[Sequence[int]] = None,   # band sizes in bins (sum = bins): bs_bandsplit's bands, or
+                                               # with sfc the band prior's layout instead of the mel one (BS-RoFormer's
+                                               # sizes give finer lows: 6 bands < 250 Hz vs 4, 19 in 250-1000 Hz vs 14;
+                                               # error analysis 2026-12-13: DR misses most vocal energy below 1 kHz)
         sfc_dim: int = 64,
         sfc_heads: int = 4,
         sfc_chunk_frames: int = 64,
@@ -62,6 +67,10 @@ class DRRoFormer(nn.Module):
         patch: int = 4,                        # ablation B2
         fusion: str = "geglu",                 # "geglu" | "add" | "none"   (ablation B3)
         body_ffn_conv_kernel: int = 0,         # >0: depthwise conv inside body FFNs (ablation B5)
+        body_ffn: str = "swiglu",              # swiglu | gelu (4x GELU MLP with biases, as in BS-RoFormer)
+        body_attn_gates: bool = False,         # per-head sigmoid output gates, as in BS-RoFormer
+                                               # (gelu + gates: the body layers match BS-RoFormer's, so its
+                                               #  weights can load: tools/transplant_bsroformer.py)
         time_pos: str = "rope",                # "rope" | "none" on the time axis (ablation B6)
         qk_norm: bool = False,                 # fp16 safety switch, off by default
         # candidate-C switches (off in B)
@@ -75,6 +84,11 @@ class DRRoFormer(nn.Module):
         attn_dropout: float = 0.0,
         ff_dropout: float = 0.0,
         use_torch_checkpoint: bool = False,
+        # grow_init: every residual branch (fine path, fusion, body) starts at zero and patch_in / patch_out at the
+        # identity, so the model is exactly its tokenizer + body + head at step 0. With bs_bandsplit, patch 1,
+        # fine_dim = body_dim and tools/transplant_bsroformer.py, that is BS-RoFormer itself: training starts at
+        # the source model's quality and the extra parts grow from zero (configs/probe/*viperx_grow*).
+        grow_init: bool = False,
         # loss (same form as MSST Mel-Band RoFormer)
         multi_stft_resolution_loss_weight: float = 1.0,
         multi_stft_resolutions_window_sizes: Sequence[int] = (4096, 2048, 1024, 512, 256),
@@ -114,7 +128,15 @@ class DRRoFormer(nn.Module):
         self.register_buffer("window", torch.hann_window(stft_win_length), persistent=False)
 
         C = self.audio_channels
-        ranges = mel_band_ranges(num_bands, sample_rate, stft_n_fft)
+        self.zero_dc = zero_dc
+        if tokenizer == "bs_bandsplit":
+            if freqs_per_bands is None:
+                raise ValueError("tokenizer bs_bandsplit needs freqs_per_bands (BS-RoFormer's band sizes)")
+            ranges = ranges_from_sizes(freqs_per_bands, self.n_bins)
+        elif freqs_per_bands is not None:             # sfc / mel_bandsplit with an explicit layout (num_bands unused)
+            ranges = ranges_from_sizes(freqs_per_bands, self.n_bins)
+        else:
+            ranges = mel_band_ranges(num_bands, sample_rate, stft_n_fft)
         self.num_bands = len(ranges)
         in_ch = 2 * C * (2 if passes > 1 else 1)      # pass>1 also sees the current vocal estimate
         mask_ch = num_stems * 2 * C * (2 if additive_residual else 1)
@@ -126,6 +148,11 @@ class DRRoFormer(nn.Module):
         elif tokenizer == "mel_bandsplit":
             self.encoder = BandSplitEncoder(ranges, in_ch, fine_dim)
             self.decoder = BandMaskHeads(ranges, fine_dim, mask_ch, self.n_bins, band_head_mult)
+        elif tokenizer == "bs_bandsplit":
+            if passes > 1 or additive_residual:
+                raise ValueError("bs_bandsplit supports neither passes > 1 nor additive_residual")
+            self.encoder = BandSplitEncoder(ranges, in_ch, fine_dim, norm="l2")
+            self.decoder = BandMaskHeads(ranges, fine_dim, mask_ch, self.n_bins, band_head_mult, final_norm=True)
         else:
             raise ValueError(f"unknown tokenizer {tokenizer}")
         for m in (self.encoder, self.decoder):
@@ -141,12 +168,13 @@ class DRRoFormer(nn.Module):
         self.fine_pre_time = TransformerLayer(fine_dim, fine_heads, rope=rope_t, **common) if fine_time_attn else None
         self.fine_pre_band = TransformerLayer(fine_dim, fine_heads, rope=True, **common)
         self.patch_in = nn.Linear(patch * fine_dim, body_dim)
+        body_kw = dict(attn_gates=body_attn_gates, ffn=body_ffn)
         self.body_time = nn.ModuleList([
             TransformerLayer(body_dim, body_heads, rope=rope_t, n_unrotated=registers,
-                             ffn_conv_kernel=body_ffn_conv_kernel, n_experts=body_time_experts, **common)
+                             ffn_conv_kernel=body_ffn_conv_kernel, n_experts=body_time_experts, **common, **body_kw)
             for _ in range(body_depth)])
         self.body_band = nn.ModuleList([
-            TransformerLayer(body_dim, body_heads, rope=True, ffn_conv_kernel=0, **common)
+            TransformerLayer(body_dim, body_heads, rope=True, ffn_conv_kernel=0, **common, **body_kw)
             for _ in range(body_depth)])
         if registers:
             self.register_tokens = nn.Parameter(torch.randn(registers, body_dim) * 0.02)
@@ -159,6 +187,24 @@ class DRRoFormer(nn.Module):
 
         n_res_layers = 2 * body_depth + 4
         scale_residual_outputs(self, n_res_layers)
+        if grow_init:
+            if patch != 1 or fine_dim != body_dim:
+                raise ValueError("grow_init needs patch 1 and fine_dim == body_dim (patch_in / patch_out = identity)")
+            with torch.no_grad():
+                for name, m in self.named_modules():
+                    if name.startswith(("encoder.", "decoder.")):      # the tokenizer / head are not residual branches
+                        continue
+                    if isinstance(m, SelfAttention):
+                        m.to_out.weight.zero_()
+                    elif isinstance(m, (SwiGLU, GeluFFN)):
+                        m.w_out.weight.zero_()
+                        if m.w_out.bias is not None:
+                            m.w_out.bias.zero_()
+                if fusion == "geglu":
+                    self.fusion.w_o.weight.zero_()
+                for lin in (self.patch_in, self.patch_out):
+                    lin.weight.copy_(torch.eye(body_dim))
+                    lin.bias.zero_()
         if additive_residual:   # residual branch starts at zero (pure masking at init, SEAL 2610.07047)
             out = self.decoder.conv_out if hasattr(self.decoder, "conv_out") else None
             if out is not None:
@@ -289,6 +335,8 @@ class DRRoFormer(nn.Module):
                     alpha = 0.5 * torch.sigmoid(self.residual_alpha.float())
                     r = torch.tanh(r_raw.reshape(B, n, C, 2, Fb, T).permute(0, 1, 2, 4, 5, 3).contiguous())
                     V = V + torch.view_as_complex(r) * (alpha * local)
+                if self.zero_dc:
+                    V = torch.cat((torch.zeros_like(V[..., :1, :]), V[..., 1:, :]), dim=-2)
                 est = V
                 v = self._istft(V.reshape(B * n * C, Fb, T), L).reshape(B, n, C, L) * scale.unsqueeze(1)
             outs.append(v)

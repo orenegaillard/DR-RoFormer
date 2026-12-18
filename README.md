@@ -22,7 +22,27 @@ What these numbers do not show (details in the paper, Section 6):
 - **Small data and short training.** Absolute scores are far below those of public community models trained on much more data for much longer. **This is not a state-of-the-art claim.**
 - One test song with very quiet vocals (PR - Happy Daze) is a clear failure of DR-M: its vocal estimate is almost silent.
 
-The trained weights are not released with this version.
+## Weights: v0.1 preview (vocals, M size)
+
+A research checkpoint, not a finished model. Download `dr_roformer_M_vocals_v0.1.ckpt` (354 MB) from the [v0.1 release](https://github.com/orenegaillard/DR-RoFormer/releases/tag/v0.1); its config is `configs/dr_roformer/config_vocals_dr_roformer_M_v0.1.yaml`.
+
+- **Model:** DR-RoFormer M, 88.4M params. Its body layers are BS-RoFormer-style (GELU feed-forward, attention gates), so the body could start from viperx's BS-RoFormer (ep 317) weights.
+- **Training:**
+  - body initialised from viperx's BS-RoFormer ep 317;
+  - 12k steps, then 10k more (effective batch 32, bf16);
+  - the last run used ~11.5k songs: public multitrack sets (MUSDB18-HQ train, MoisesDB, MedleyDB, Cambridge MT, ccMixter), community-shared and web-collected stems, and Jamendo songs pseudo-labelled with unwa's BS-Roformer Leap Xe (passages kept where it agrees with becruily's deux);
+  - MUSDB18-HQ test songs were removed by audio fingerprint;
+  - EMA weights at step 10,000 of that last run.
+- **Scores:**
+  - [MVSep Multisong](https://mvsep.com/quality_checker/entry/11498): vocals SDR 9.54 (fullness 14.64, bleedless 33.85), instrumental 15.85 (fullness 24.65, bleedless 42.82);
+  - for context, viperx's BS-RoFormer ep 317 scores 10.87 there, so this checkpoint is **below the best public models**;
+  - 10.82 SDR on our 24-song MoisesDB validation set.
+
+Use it like any MSST model, after `install_into_msst.py` (see Setup):
+```bash
+python inference.py --model_type dr_roformer --config_path configs/dr_project/dr_roformer/config_vocals_dr_roformer_M_v0.1.yaml \
+  --start_check_point dr_roformer_M_vocals_v0.1.ckpt --input_folder songs/ --store_dir out/ --extract_instrumental
+```
 
 | Document | What it is |
 |---|---|

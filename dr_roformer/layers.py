@@ -41,6 +41,20 @@ class RMSNorm(nn.Module):
         return (xf * self.weight.float()).to(x.dtype)
 
 
+class L2RMSNorm(nn.Module):
+    """BS-RoFormer's RMSNorm: x / max(||x||, 1e-12) * sqrt(dim) * weight, in fp32. Same as RMSNorm except
+    near zero: RMSNorm's eps 1e-6 on the mean square damps small inputs, and the band-split tokenizer sees
+    quiet bands whose mean square is about that size. Used where BS-RoFormer weights load (bs_bandsplit)."""
+
+    def __init__(self, dim: int):
+        super().__init__()
+        self.scale = dim ** 0.5
+        self.weight = nn.Parameter(torch.ones(dim))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return (F.normalize(x.float(), dim=-1) * self.scale * self.weight.float()).to(x.dtype)
+
+
 # ---------------------------------------------------------------------------------------------
 # Rotary position embedding (rotate-half form), applied in fp32
 # ---------------------------------------------------------------------------------------------
@@ -104,7 +118,7 @@ def attention(q, k, v, backend: str = "auto", bias: Optional[torch.Tensor] = Non
 class SelfAttention(nn.Module):
     def __init__(self, dim: int, heads: int, dim_head: int = 64, rope: bool = True,
                  n_unrotated: int = 0, backend: str = "auto", dropout: float = 0.0,
-                 qk_norm: bool = False):
+                 qk_norm: bool = False, gates: bool = False):
         super().__init__()
         self.heads, self.dim_head = heads, dim_head
         inner = heads * dim_head
@@ -116,10 +130,13 @@ class SelfAttention(nn.Module):
         self.backend, self.dropout = backend, dropout
         self.q_norm = RMSNorm(dim_head) if qk_norm else None
         self.k_norm = RMSNorm(dim_head) if qk_norm else None
+        # per-head output gates sigmoid(W x + b), as in BS-RoFormer's attention (lets its weights load as is)
+        self.to_gates = nn.Linear(dim, heads) if gates else None
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         b, n, _ = x.shape
-        q, k, v = self.to_qkv(self.norm(x)).chunk(3, dim=-1)
+        xn = self.norm(x)
+        q, k, v = self.to_qkv(xn).chunk(3, dim=-1)
         q, k, v = (t.reshape(b, n, self.heads, self.dim_head).transpose(1, 2) for t in (q, k, v))
         if self.q_norm is not None:
             q, k = self.q_norm(q), self.k_norm(k)
@@ -132,6 +149,8 @@ class SelfAttention(nn.Module):
             else:
                 q, k = RotaryEmbedding.apply(q, cos, sin), RotaryEmbedding.apply(k, cos, sin)
         out = attention(q, k, v, self.backend, dropout_p=self.dropout, training=self.training)
+        if self.to_gates is not None:
+            out = out * self.to_gates(xn).transpose(1, 2).unsqueeze(-1).sigmoid().to(out.dtype)
         out = out.transpose(1, 2).reshape(b, n, self.heads * self.dim_head)
         return self.to_out(out)
 
@@ -156,6 +175,21 @@ class SwiGLU(nn.Module):
         return self.w_out(self.drop(F.silu(g) * a))
 
 
+class GeluFFN(nn.Module):
+    """Pre-norm 4x GELU MLP with biases: the feed-forward of BS-RoFormer / Mel-Band RoFormer, so their
+    weights can load into DR-RoFormer's body (body_ffn: gelu)."""
+
+    def __init__(self, dim: int, mult: int = 4, dropout: float = 0.0):
+        super().__init__()
+        self.norm = RMSNorm(dim)
+        self.w_in = nn.Linear(dim, mult * dim)
+        self.w_out = nn.Linear(mult * dim, dim)
+        self.drop = nn.Dropout(dropout)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.w_out(self.drop(F.gelu(self.w_in(self.norm(x)))))
+
+
 def swiglu_hidden(dim: int) -> int:
     """Hidden width giving the parameter count of a 4x GELU MLP (8 d^2), rounded to 64."""
     return max(64, int(round(8 * dim / 3 / 64.0)) * 64)
@@ -166,12 +200,19 @@ class TransformerLayer(nn.Module):
 
     def __init__(self, dim, heads, dim_head=64, rope=True, n_unrotated=0, backend="auto",
                  attn_dropout=0.0, ff_dropout=0.0, ffn_conv_kernel=0, qk_norm=False,
-                 n_experts=1, expert_groups=None):
+                 n_experts=1, expert_groups=None, attn_gates=False, ffn="swiglu"):
         super().__init__()
-        self.attn = SelfAttention(dim, heads, dim_head, rope, n_unrotated, backend, attn_dropout, qk_norm)
+        self.attn = SelfAttention(dim, heads, dim_head, rope, n_unrotated, backend, attn_dropout, qk_norm,
+                                  gates=attn_gates)
         hidden = swiglu_hidden(dim)
         self.n_experts = n_experts
-        if n_experts == 1:
+        if ffn not in ("swiglu", "gelu"):
+            raise ValueError(f"ffn must be swiglu or gelu, got {ffn!r}")
+        if ffn == "gelu" and (n_experts != 1 or ffn_conv_kernel):
+            raise ValueError("ffn=gelu supports neither experts nor ffn_conv_kernel")
+        if ffn == "gelu":
+            self.ffn = GeluFFN(dim, 4, ff_dropout)
+        elif n_experts == 1:
             self.ffn = SwiGLU(dim, hidden, ff_dropout, ffn_conv_kernel)
         else:
             self.ffn = nn.ModuleList([SwiGLU(dim, hidden, ff_dropout, ffn_conv_kernel) for _ in range(n_experts)])
@@ -232,5 +273,5 @@ def scale_residual_outputs(module: nn.Module, n_layers: int) -> None:
     for m in module.modules():
         if isinstance(m, SelfAttention):
             m.to_out.weight.data.mul_(s)
-        if isinstance(m, SwiGLU):
+        if isinstance(m, (SwiGLU, GeluFFN)):
             m.w_out.weight.data.mul_(s)
