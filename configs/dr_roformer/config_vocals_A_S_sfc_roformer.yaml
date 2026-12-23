@@ -1,0 +1,110 @@
+# A-S (paper v2, E5): DR-S's SFC tokenizer and band heads on a plain Mel-RoFormer-S body: dim 192, depth 4, 3 heads,
+# GELU MLPs and attention gates as in MSST's RoFormers, full time rate (patch 1), no fine path (no conv mixer, no fine
+# time/band layers, fusion none). Asks whether the tokenizer alone gives DR-S's gain over Mel-S. Training section =
+# config_vocals_dr_roformer_S.yaml's (same recipe as both S runs).
+# DR-RoFormer, size S: proxy size (T4): DR-RoFormer-S ~14.9M params / ~35 GMAC/s; baseline-S ~26.2M / ~31 GMAC/s (MAC-matched)
+# model_type: dr_roformer (register with msst_integration/install_into_msst.py)
+audio:
+  chunk_size: 352800          # 8 s at 44.1 kHz (training and inference chunk)
+  num_channels: 2
+  sample_rate: 44100
+  min_mean_abs: 0.001
+  hop_length: 441
+  n_fft: 2048
+  dim_f: 1024
+  dim_t: 801
+
+training:
+  # --- identical for DR-RoFormer and the Mel-Band RoFormer baseline (matched recipe) ---
+  instruments: [vocals, other]
+  target_instrument: vocals   # model predicts vocals; instrumental = mixture - vocals
+  batch_size: 8                # micro-batch; override per machine with --batch_size
+  gradient_accumulation_steps: 1  # override with --grad_accum; product must equal effective_batch_size
+  effective_batch_size: 8      # Stage 1 (2026-11-27): 8 x 1 on every machine (was 16), see TRAINING_PLAN Stage 1
+  total_steps: 10000          # Stage 1: fits DR-S in ~2 Kaggle sessions (was 30000)
+  warmup_steps: 500
+  lr: 3.0e-4
+  min_lr_ratio: 0.05
+  betas: [0.9, 0.95]
+  weight_decay: 0.0
+  grad_clip: 1.0
+  ema_momentum: 0.999
+  vocal_drop_prob: 0.1        # target-absent examples: vocals -> silence, mixture -> instrumental
+  # keys read by stock MSST train.py (not used by msst_integration/train_resumable.py)
+  optimizer: adamw
+  num_epochs: 1000
+  num_steps: 1000
+  patience: 1000
+  reduce_factor: 0.95
+  q: 0.95
+  coarse_loss_clip: true
+  other_fix: false
+  use_amp: true
+
+augmentations:
+  enable: true
+  loudness: true
+  loudness_min: 0.5
+  loudness_max: 1.5
+  mixup: true
+  mixup_probs: !!python/tuple
+  - 0.2
+  - 0.02
+  mixup_loudness_min: 0.5
+  mixup_loudness_max: 1.5
+  all:
+    channel_shuffle: 0.5
+    random_polarity: 0.5
+    pitch_shift: 0.1
+    pitch_shift_min_semitones: -2
+    pitch_shift_max_semitones: 2
+
+inference:
+  batch_size: 2
+  num_overlap: 2              # 50 % overlap-add (MSST crossfade window)
+  extension: flac             # stems written by tools/prepare_data.py
+
+model:
+  fine_dim: 192
+  fine_heads: 3
+  body_dim: 192
+  body_depth: 4
+  body_heads: 3
+  sfc_dim: 48
+  sfc_heads: 4
+  stereo: true
+  num_stems: 1
+  return_instrumental: false
+  sample_rate: 44100
+  stft_n_fft: 2048
+  stft_hop_length: 441
+  stft_win_length: 2048
+  input_norm: std
+  num_bands: 60
+  tokenizer: sfc               # sfc | mel_bandsplit (ablation B1)
+  sfc_chunk_frames: 64
+  sfc_attn: auto               # manual | sdpa | auto (sdpa on CUDA: -16% step time on T4, same math; see results/sfc_grad_t4.txt)
+  dim_head: 64
+  patch: 1
+  fusion: none
+  fine_conv_kernel: 0
+  fine_time_attn: false
+  fine_band_layers: false
+  body_ffn: gelu
+  body_attn_gates: true
+  body_ffn_conv_kernel: 0      # ablation B5. 0 = the published DR-S (drS_seed0 loads with this file). Kernel 3 (+0.12 / +0.35 dB on dts350z): config_vocals_dr_roformer_S_k3.yaml
+  time_pos: rope               # rope | none (ablation B6)
+  qk_norm: false
+  attn_backend: auto           # auto | efficient | math | flash | cudnn | math_fp32
+  attn_dropout: 0.0
+  ff_dropout: 0.0
+  use_torch_checkpoint: true
+  multi_stft_resolution_loss_weight: 1.0
+  multi_stft_resolutions_window_sizes: !!python/tuple
+  - 4096
+  - 2048
+  - 1024
+  - 512
+  - 256
+  multi_stft_hop_size: 147
+  multi_stft_normalized: false

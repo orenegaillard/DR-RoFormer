@@ -59,6 +59,8 @@ class DRRoFormer(nn.Module):
         fine_heads: int = 4,
         fine_conv_kernel: int = 7,             # 0 disables the temporal conv mixer
         fine_time_attn: bool = True,           # ablation B4
+        fine_band_layers: bool = True,         # False: no fine-path band attention either (A-S: SFC tokenizer + plain
+                                               # RoFormer body at patch 1, fusion none, paper v2 E5)
         # body
         body_dim: int = 512,
         body_depth: int = 13,
@@ -166,7 +168,7 @@ class DRRoFormer(nn.Module):
                       ff_dropout=ff_dropout, qk_norm=qk_norm)
         self.fine_mixer = TemporalConvMixer(fine_dim, fine_conv_kernel) if fine_conv_kernel > 0 else None
         self.fine_pre_time = TransformerLayer(fine_dim, fine_heads, rope=rope_t, **common) if fine_time_attn else None
-        self.fine_pre_band = TransformerLayer(fine_dim, fine_heads, rope=True, **common)
+        self.fine_pre_band = TransformerLayer(fine_dim, fine_heads, rope=True, **common) if fine_band_layers else None
         self.patch_in = nn.Linear(patch * fine_dim, body_dim)
         body_kw = dict(attn_gates=body_attn_gates, ffn=body_ffn)
         self.body_time = nn.ModuleList([
@@ -181,7 +183,7 @@ class DRRoFormer(nn.Module):
         self.patch_out = nn.Linear(body_dim, patch * fine_dim)
         self.fusion = GatedFusion(fine_dim, fusion)
         self.fine_post_time = TransformerLayer(fine_dim, fine_heads, rope=rope_t, **common) if fine_time_attn else None
-        self.fine_post_band = TransformerLayer(fine_dim, fine_heads, rope=True, **common)
+        self.fine_post_band = TransformerLayer(fine_dim, fine_heads, rope=True, **common) if fine_band_layers else None
         if additive_residual:
             self.residual_alpha = nn.Parameter(torch.zeros(1))     # alpha = 0.5 * sigmoid(eta)
 
@@ -274,7 +276,8 @@ class DRRoFormer(nn.Module):
             x = self._time_layer(self.fine_mixer, x)
         if self.fine_pre_time is not None:
             x = self._time_layer(self.fine_pre_time, x)
-        x = self._band_layer(self.fine_pre_band, x)
+        if self.fine_pre_band is not None:
+            x = self._band_layer(self.fine_pre_band, x)
         skip = x
         P = self.patch
         Tp = math.ceil(T / P) * P
@@ -286,7 +289,8 @@ class DRRoFormer(nn.Module):
         x = self._ck(self.fusion, skip, y)
         if self.fine_post_time is not None:
             x = self._time_layer(self.fine_post_time, x)
-        x = self._band_layer(self.fine_post_band, x)
+        if self.fine_post_band is not None:
+            x = self._band_layer(self.fine_post_band, x)
         if isinstance(self.decoder, BandMaskHeads):
             return self._ck(self.decoder, x)
         return self.decoder(x)

@@ -29,6 +29,10 @@ OFFICIAL_FACTORY_ENTRY = ("    elif model_type == 'mel_roformer_official_loss':\
                           "        from models.dr_roformer.official_mel import MelRoFormerOfficialLoss\n"
                           "        model = MelRoFormerOfficialLoss(**dict(config.model))\n")
 OFFICIAL_LOSS_ENTRY = "        'mel_roformer_official_loss',\n"
+LEVEL_FACTORY_ENTRY = ("    elif model_type == 'mel_band_roformer_level':\n"
+                       "        from models.dr_roformer.level_mel import MelBandRoformerLevelAware\n"
+                       "        model = MelBandRoformerLevelAware(**dict(config.model))\n")
+LEVEL_LOSS_ENTRY = "        'mel_band_roformer_level',\n"
 # bf16 fix for the baseline: torch.view_as_complex rejects bfloat16, so MSST's Mel-Band RoFormer
 # crashes under bf16 autocast (MSST itself only uses fp16 AMP). Upcasting the masks to fp32 first
 # is numerically a no-op here: the next line casts them to complex64 anyway.
@@ -84,6 +88,10 @@ def main():
         s = s.replace(FACTORY_ANCHOR, OFFICIAL_FACTORY_ENTRY + FACTORY_ANCHOR, 1)
     if OFFICIAL_LOSS_ENTRY not in s:
         s = s.replace(LOSS_ANCHOR, LOSS_ANCHOR + OFFICIAL_LOSS_ENTRY, 1)
+    if "model_type == 'mel_band_roformer_level'" not in s:
+        s = s.replace(FACTORY_ANCHOR, LEVEL_FACTORY_ENTRY + FACTORY_ANCHOR, 1)
+    if LEVEL_LOSS_ENTRY not in s:
+        s = s.replace(LOSS_ANCHOR, LOSS_ANCHOR + LEVEL_LOSS_ENTRY, 1)
     open(settings, "w").write(s)
 
     mb = os.path.join(root, BF16_FILE)

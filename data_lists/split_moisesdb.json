@@ -1,0 +1,1694 @@
+{
+ "seed": 0,
+ "valid_fraction": 0.1,
+ "train": [
+  {
+   "name": "moises_014f3712-293b-42af-9f29-0ed1785be792",
+   "artist": "Modified Freq",
+   "song": "Sunspot",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_028c6f6a-f4f6-4795-84f2-a81222b38e7e",
+   "artist": "Halos On Hooligans",
+   "song": "Scream And Shout",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_02ee37da-eea3-42b4-83bf-ab7f243afa13",
+   "artist": "Firefly",
+   "song": "Up On The Hill",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_0358fd1e-244a-4422-9a42-29b5d68f6e4b",
+   "artist": "Frank O Pinions",
+   "song": "What Are The Odds",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_04204031-4f98-44ba-9c47-98c2f2e6b8fc",
+   "artist": "The Followers",
+   "song": "Thriller",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_045dcfd1-e960-4332-80cc-fdacc4a7c6a7",
+   "artist": "The Unfortunates",
+   "song": "False Black Bear",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_046ab651-a333-46e1-9d27-ab14ee036c42",
+   "artist": "Skipsam Soo",
+   "song": "Good King Wenceslas",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_04798708-6915-4dbc-842e-d394d545d4eb",
+   "artist": "PaletteFace",
+   "song": "Snake Eyes",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_04f22a24-b328-47aa-8251-ce3ae8a64c07",
+   "artist": "Iain Kerr & Friends",
+   "song": "Can't Play The Blues",
+   "genre": "blues",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_05b0ab77-2495-438d-8831-e3d81f96c16d",
+   "artist": "Battlestar",
+   "song": "Invasion",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_05e7af85-9721-4b42-952a-ccd34feb6033",
+   "artist": "Battlestar",
+   "song": "Distant Eyes",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_06114cc2-e34d-4f8f-82d3-cf6981572f2f",
+   "artist": "Sunny SIde Up",
+   "song": "Ding Dong Bell",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_06bfc6e7-e5ac-4827-bf8e-ffaf1675872f",
+   "artist": "Sunny SIde Up",
+   "song": "Jack In The Box",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_07c17c22-a321-4a98-a486-ef7ee1bae50e",
+   "artist": "The Unfortunates ",
+   "song": "Seattle",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_07fb2df2-91d6-458d-9230-9638b4edac08",
+   "artist": "Firefly",
+   "song": "Not A Day Goes By",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_0a589d65-50a3-4999-8f16-b5b6199bceee",
+   "artist": "Holy Magick",
+   "song": "Panic!",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_0d528a19-cb0f-4421-b250-444f9343e51c",
+   "artist": "Skipsam Soo",
+   "song": "Away In A Manger",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_0e0d57cd-8662-4091-86d4-ed3e35d04ef6",
+   "artist": "Firefly",
+   "song": "The Best In Me",
+   "genre": "bossa_nova",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_0f5fb60c-51d4-4618-871d-650c9e927b79",
+   "artist": "Firefly",
+   "song": "Angel In Waiting",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_11845abc-8ca3-4fb2-bd84-521aeeff56f4",
+   "artist": "Andy Bennett",
+   "song": "End Of The Affair",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_125fc63d-9b69-4170-a46a-42c91bc28446",
+   "artist": "Centenary",
+   "song": "At Night",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_13f233aa-a2e5-4683-8533-2f1e344b55b4",
+   "artist": "Rivum",
+   "song": "Feel Low",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_152d4f5d-4093-4fa4-a4a4-8a9b3502d89d",
+   "artist": "Sunny SIde Up",
+   "song": "Here We Go Loopty Loo",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_169628c5-266d-4e11-993b-440fa5fa2167",
+   "artist": "Modified Freq",
+   "song": "Camera",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_16fb6c39-3834-4cfc-abf4-abb4a8d4646c",
+   "artist": "Topsoil",
+   "song": "Paranoid Filter",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_174a115f-3688-45dc-8c39-9d05f21758e1",
+   "artist": "Firefly",
+   "song": "Aarons House",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_1921a83e-0373-4bf7-8dc9-6cc9401c9309",
+   "artist": "Sunny Side Up",
+   "song": "Ring A Roses",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_1a32e987-cae8-458f-9c26-d9a6abf5348d",
+   "artist": "Firefly",
+   "song": "Falling In Falling Out",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_1ade22ad-99bc-4954-b2b9-fb9e8fa06d41",
+   "artist": "Battlestar",
+   "song": "Fixed",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_1afe1b3b-3e2e-48d3-b859-f50e222cbaf4",
+   "artist": "Firefly",
+   "song": "Big Life",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_1e957e76-d7a2-4b84-bc4a-afa87979ff57",
+   "artist": "Iain Kerr & Friends",
+   "song": "Dreaming 'Bout Being With You",
+   "genre": "jazz",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_1ee489e8-55ad-4d4a-8277-24051b85c02d",
+   "artist": "Strugzy ft. Mr Peabody",
+   "song": "Be OK",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_1f98fe4d-26c7-460f-9f68-33964bc4d8d3",
+   "artist": "Modified Freq",
+   "song": "Demise Of Bruno",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_1fc37390-1769-452d-9bea-19025be4c467",
+   "artist": "Firefly",
+   "song": "Golden Times",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_212bb137-fd01-465e-80f3-a890fb0ebcdd",
+   "artist": "Firefly",
+   "song": "Hard To Love You",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_215391aa-1168-42dd-9cab-f8b0c6ff566b",
+   "artist": "Modified Freq",
+   "song": "Real",
+   "genre": "electronic",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_21ce1331-6066-4ff4-9a54-f6f62bb5fb0d",
+   "artist": "FNDEF",
+   "song": "Bad News",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_22d265ef-ee2b-4aba-8d60-c3430295cd6d",
+   "artist": "Lodestone",
+   "song": "Standin' On My Own Two Feet",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_22ea41a3-1766-4a76-8071-380b27f1869a",
+   "artist": "Sunny SIde Up",
+   "song": "Three Little Kittens",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_24f8a652-0168-4702-8725-42f9924e6729",
+   "artist": "Rivum",
+   "song": "U Do U",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_25516a0f-3197-47e4-8fbf-de9500fc68d2",
+   "artist": "FNDEF",
+   "song": "You're The One",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_25789239-1075-43b9-bfc9-51dff4a29590",
+   "artist": "Frank Sermon",
+   "song": "Fine Line",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_28748b6e-6125-42f7-998d-2ad734e39b6c",
+   "artist": "Holy Magick",
+   "song": "Stolen Car",
+   "genre": "electronic",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_2a3fd99d-c86f-4275-9321-ad7146364503",
+   "artist": "Fr\u00f6st",
+   "song": "Trail Away",
+   "genre": "electronic",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_2b4e8304-c92d-4347-b09e-cfb9b3e29bf2",
+   "artist": "Violet Sun",
+   "song": "Lost",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_2d39a32d-5993-4f66-89ff-bf9dabb8e45b",
+   "artist": "Ben James",
+   "song": "Home",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_2dc237cd-1637-46f0-8f58-ca68dc6f6031",
+   "artist": "Holy Magick",
+   "song": "Can I Get A Minute",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_2e5d996d-43f3-4359-b7c5-afebe9997556",
+   "artist": "Firefly",
+   "song": "Home",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_30cfc60a-5a57-4000-a05e-65006c8f6f74",
+   "artist": "Firefly",
+   "song": "Where The Lightning Lives",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_312bec8d-1c61-43e0-924a-1fb87ddc3e41",
+   "artist": "Firefly",
+   "song": "We Stand Together",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_322f4d9d-b0c9-4ab3-9e30-544a25331ffd",
+   "artist": "Topsoil",
+   "song": "Porridge",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_334ed0e5-1761-4ee9-9d39-a555eb9b64a0",
+   "artist": "Sunny SIde Up",
+   "song": "Little Tommy Tucker",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_33b1d4e9-96d7-4b18-9ffc-199c579aad78",
+   "artist": "FNDEF",
+   "song": "Rain",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_35a19148-49bf-451d-9a0e-5ab8e914c367",
+   "artist": "Violet Sun",
+   "song": "Breed",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_36ee7fc6-604c-4a75-b4f0-0a9ceef3b9cb",
+   "artist": "Battlestar",
+   "song": "Never Go Back",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_378742ba-5ba8-44c2-9cfd-8a609decca57",
+   "artist": "Sunny SIde Up",
+   "song": "Two Little Dickie Birds",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_390b4fea-92be-4fe3-9576-86529f80b4ae",
+   "artist": "Firefly",
+   "song": "Black Coffee",
+   "genre": "country",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_3a047d1a-f56d-4bf4-9910-f4f77206e53d",
+   "artist": "Firefly",
+   "song": "Places",
+   "genre": "musical_theatre",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_3a6023c3-4cd8-46c0-a376-d353743648a9",
+   "artist": "Rivum",
+   "song": "GOD Soulja",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_3c557409-3a34-43c2-9159-5421bbad5ecb",
+   "artist": "Ritual Slaughter",
+   "song": "Neptunus",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_3e41f238-7c48-4a42-ba70-5ee39824a844",
+   "artist": "Ritual Slaughter",
+   "song": "Dragons",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_3e7985e5-408f-4cf8-92b9-b9f62f738dd3",
+   "artist": "Frank Sermon",
+   "song": "Echoing",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_3f5233cb-57fa-4772-b389-f295a6f416ae",
+   "artist": "Firefly",
+   "song": "The Last To Know",
+   "genre": "country",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_4380ad97-2620-4419-a011-ddfa29a87f54",
+   "artist": "Firefly",
+   "song": "Search And You Shall Find",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_43ca388d-3e62-4df2-b72d-abf407a7aa5a",
+   "artist": "Firefly",
+   "song": "You Gotta Have A Plan",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_444fcc6d-1ad1-4584-b3e5-bf3f4f613c8f",
+   "artist": "Firefly",
+   "song": "Life On Earth",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_46bc5393-7753-44ae-913b-bd5fa8f33e98",
+   "artist": "Sunny SIde Up",
+   "song": "Nine In A Bed",
+   "genre": "pop",
+   "has_vocals": false
+  },
+  {
+   "name": "moises_4857878a-e44b-4143-90e9-b65d0b704306",
+   "artist": "Sour Cherry",
+   "song": "Snow Queen",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_48c78ca6-18e9-42f2-9f05-fdbee90a7786",
+   "artist": "Iain Kerr & Friends",
+   "song": "Still Wont Get Me To Cry",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_491c1ff5-1e7b-4046-8029-a82d4a8aefb4",
+   "artist": "Andy Bennett",
+   "song": "Let You Down Again",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_49478a32-483f-48d2-a594-d272b44bf587",
+   "artist": "Vinegar Stroke",
+   "song": "Killing Science",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_4999a0bf-a753-4e0e-85b1-690259dabf96",
+   "artist": "Strugzy",
+   "song": "Reach Out",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_49ed7cef-8ffb-4833-bc96-6df7b8ff5b43",
+   "artist": "Firefly",
+   "song": "The Long Way",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_4a896cde-57c6-4646-b610-1b0b654d0349",
+   "artist": "Firefly",
+   "song": "Alone At Christmas",
+   "genre": "musical_theatre",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_4b9f86f4-23e4-458b-839e-8a63b584bea3",
+   "artist": "Vinegar Stroke",
+   "song": "I Gave You Power ",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_4cbd6c36-87a2-4d50-86e3-52d39b98fad3",
+   "artist": "Firefly",
+   "song": "Nothing Lasts Forever ",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_524ab371-f6c6-4ff7-b896-e83750c8bef7",
+   "artist": "Ben James",
+   "song": "The Bench",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_53808b95-cfe9-461d-a113-ffadf32817a1",
+   "artist": "Drawing Hands",
+   "song": "Love You And Leave You",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_553048ce-7afd-4e0e-b4cb-4896620287a1",
+   "artist": "Firefly",
+   "song": "Best Of Times",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_58efddfb-04b3-4951-858e-e7dbcfccfc21",
+   "artist": "PaletteFace",
+   "song": "Back In The Middle",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_58fa04aa-426f-4e16-a112-29eb6e2f2d3e",
+   "artist": "Fr\u00f6st",
+   "song": "Record Still Spinning",
+   "genre": "electronic",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_5a6df5c7-a58a-479e-bdfb-c5946c221933",
+   "artist": "Firefly",
+   "song": "Cruising",
+   "genre": "musical_theatre",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_6031b120-f6e2-4999-96ba-a1e31be68ea8",
+   "artist": "Firefly",
+   "song": "Any Human Heart",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_606e3380-b062-4b74-88ac-b60d6f4d0a37",
+   "artist": "Andy Bennett",
+   "song": "Grace",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_63b68795-0076-476b-a917-dec9e89bf91e",
+   "artist": "Rivum",
+   "song": "Crazy",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_64549dc5-4104-4f8c-bce1-560d44e94562",
+   "artist": "The Unfortunates",
+   "song": "Beserker",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_664cc931-4e00-441e-9a78-e7a292515cea",
+   "artist": "Fr\u00f6st",
+   "song": "Keratin",
+   "genre": "electronic",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_6681f493-c996-424a-9bdb-c671912ea9db",
+   "artist": "Frank Sermon",
+   "song": "Divisions",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_69dff382-cfcb-457c-98e5-978450e1b76a",
+   "artist": "Juniper",
+   "song": "Utopia",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_6a67c964-4514-4bdd-86d4-e290e67ab593",
+   "artist": "Iain Kerr & Friends",
+   "song": "It Was Only Ever You",
+   "genre": "blues",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_6b168ae6-9d8a-4dc2-9d27-898e6871bf8b",
+   "artist": "Firefly",
+   "song": "Coming Home To You",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_6b48c9de-fa34-4635-9718-04e01a03a0fe",
+   "artist": " Ritual Slaughter",
+   "song": "Resistance",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_6c70d5e0-5972-444a-86f8-a558dbb92d92",
+   "artist": "Firefly",
+   "song": "Make My Day",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_6cd44645-ed19-4ecc-a57c-58d400005b29",
+   "artist": "Frank Sermon",
+   "song": "4 Sets",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_6ce087b4-e571-4472-9be2-04b5340311c6",
+   "artist": "Firefly",
+   "song": "Electric",
+   "genre": "country",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_6de41c50-0c49-4528-b60b-75c45d3630f4",
+   "artist": "Frank Sermon",
+   "song": "Salvage",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_6e50565e-8179-4913-af54-a2a7f0dcab2f",
+   "artist": "Centenary",
+   "song": "What It Takes",
+   "genre": "reggae",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_7180bffa-dd48-49b9-bc02-f6e3f7f165b0",
+   "artist": "Fr\u00f6st",
+   "song": "Black Mountain",
+   "genre": "electronic",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_72c6f013-11ea-4bf7-93b2-c6ef2c117718",
+   "artist": "Firefly",
+   "song": "Up Close And Personal",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_737356b2-ce9c-448b-877b-e42b3ed94563",
+   "artist": "Holy Magick",
+   "song": "Too Much Information",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_73efd911-79c3-4235-a4ae-45b41d6997b9",
+   "artist": "Virtual Tongues",
+   "song": "Pontiac",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_75be2864-8b5f-45a1-ae09-6ba10f070f33",
+   "artist": "Skipsam Soo",
+   "song": "God Rest Ye Merry Gentlemen",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_763641c7-488f-4959-a554-fdbce9582644",
+   "artist": "The Unfortunates",
+   "song": "Casual Users",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_78ef22ce-472f-4f82-8656-16df73b9465f",
+   "artist": "Centenary",
+   "song": "Know Without Knowing",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_793b98a0-c776-4943-87eb-b7e07e50f531",
+   "artist": "Evolving Habits",
+   "song": "Mountains Of Madness",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_7a9f3169-7bdf-483c-9634-8e5b097d50df",
+   "artist": "Frank Sermon",
+   "song": "Unassuming Truth",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_7ba734f0-547e-4142-a9b4-01a0c25b9d1f",
+   "artist": "Firefly",
+   "song": "Find Your Smile",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_7bfa233c-24ed-4c7a-9096-11e3aa00c55d",
+   "artist": "Firefly",
+   "song": "Song For Anyone",
+   "genre": "musical_theatre",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_7dd515b0-e218-425d-b8bf-a75056237d6a",
+   "artist": "Firefly",
+   "song": "Gloria's Swan Song",
+   "genre": "musical_theatre",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_7e74ce11-1603-440b-8794-b6e665b917e1",
+   "artist": "Frank Sermon",
+   "song": "Diamond Eyes",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_7efcb55d-c0db-472f-b765-1739ad7536aa",
+   "artist": "Firefly",
+   "song": "Write It Down",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_810d7318-4c9e-4160-b147-bbdb65d41861",
+   "artist": "Horizon",
+   "song": "Too Late",
+   "genre": "electronic",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_825f697d-5fcd-4429-ba33-23163c726ca7",
+   "artist": "Skipsam Soo",
+   "song": "Auld Lang Syne",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_87a5da23-f17b-44da-accf-c04832f81a14",
+   "artist": "Firefly",
+   "song": "I'm Feeling Fine",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_8804c154-6294-481a-ad63-bc61162cae2f",
+   "artist": "Firefly",
+   "song": "Never Say Never",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_88b545e5-4d06-4d55-a306-1bd3a2915ee5",
+   "artist": "Ritual Slaughter",
+   "song": "Stand Up",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_89c515c9-5e93-4cb4-9806-20432d2d074d",
+   "artist": "Firefly",
+   "song": "Ghetto In My Heart",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_89f2c781-5c67-4508-a2d6-236744b8c197",
+   "artist": "The Unfortunates",
+   "song": "Everything Ends",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_8a307c5d-9d65-4f1c-a024-5eaeff1faa34",
+   "artist": "Halos On Hooligans",
+   "song": "Doors",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_8a6c9c1f-4865-404f-a805-1949de36a33c",
+   "artist": "Sunny SIde Up",
+   "song": "The Man In The Moon",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_8b83ba75-5e35-48c4-b42f-5419da2e6301",
+   "artist": "Firefly",
+   "song": "Remember Me To David",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_8ba20549-c038-47c0-a808-e38741135911",
+   "artist": "The Tainted",
+   "song": "Sleep is Easier",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_8ce11544-9a6f-4f1e-ac2f-fc10343f15c8",
+   "artist": "Holy Magick",
+   "song": "Wake Up So",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_8e2d0c5c-6764-4d74-a740-391d7931ffd7",
+   "artist": "Firefly",
+   "song": "Closer",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_8f36f17f-c033-4c1b-a793-80dce43d507b",
+   "artist": "Juniper",
+   "song": "Nexus",
+   "genre": "world_folk",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_92ba4404-76ff-4523-a787-652057e06c13",
+   "artist": "Ben James",
+   "song": "Songbird",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_93dda0e8-dd76-49e4-b08f-54a82387cdf6",
+   "artist": "Holy Magick",
+   "song": "Darkest Heart",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_94fafb2a-9f4e-4a01-bee9-998008f95f41",
+   "artist": "Sunny SIde Up",
+   "song": "Ladybid Ladybird, Fly Away Home",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_95378cf3-e939-42e0-b486-ebf2ca951664",
+   "artist": "Vinegar Stroke",
+   "song": "Stand Down, Stand Down",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_9653a690-c28c-4e8f-962e-ff7ed18b8ee9",
+   "artist": "ProRata",
+   "song": "Fight The Feeling",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_97b07e0e-274e-4212-a66b-44210a48724d",
+   "artist": "Holy Magick",
+   "song": "Take Another Line",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_9ac2612b-e25f-4d27-8d43-b957e7e5a74b",
+   "artist": "Firefly",
+   "song": "Send The Elevator Down",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_9c8a5c66-f6d8-4425-8671-6b7aa6a2663b",
+   "artist": "Oberheads",
+   "song": "King Of Horror",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_9ce23a79-20eb-431a-80d2-eda3260ef503",
+   "artist": "Firefly",
+   "song": "Perfect Moment",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_9eb8bc50-cffb-4c19-be0e-d27423e3e102",
+   "artist": "Oberheads",
+   "song": "Horizon",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_9efa702f-c6b1-40bb-93ef-095b34a5b775",
+   "artist": "FNDEF",
+   "song": "Time To Show",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_9f581867-9f63-4ec4-8a43-e62c3c4230a6",
+   "artist": "Firefly",
+   "song": "So Much More",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_a0b9a4e4-51f5-4c98-a090-0317fb891056",
+   "artist": "Firefly",
+   "song": "We're On Again",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_a199697c-3cdc-47c7-a9c7-c1b07dd6c9dd",
+   "artist": "Rivum",
+   "song": "Hating On Me",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_a1dcaeb2-f4e6-4818-b490-09f44d624afc",
+   "artist": "Vinegar Stroke",
+   "song": "Spicy",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_a56d9450-3a26-485c-8ac3-24b6b54e2c1d",
+   "artist": "Sunny SIde Up",
+   "song": "Little Boy Blue",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_aa600069-0a98-45e6-94fa-4000bfe46c25",
+   "artist": "Firefly",
+   "song": "Incommunicado",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_aaf0fc7b-d7f5-412c-b3b9-313a7c483666",
+   "artist": "Sunny SIde Up",
+   "song": "Five Little Ducks",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_ad9bbefc-8762-46c9-b847-da14b10802b6",
+   "artist": "Mansa Musa",
+   "song": "Sightseers",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_adb5e3fd-d039-42e4-b09b-fd0784fa0c82",
+   "artist": " Rivum",
+   "song": "Never Gonna Stop",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_aefc1609-976b-423e-8516-f7d588d64ff7",
+   "artist": "Firefly",
+   "song": "Last Days Of The Empire",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_afca84b2-0277-4b1b-8696-5f14543f338c",
+   "artist": "The Followers",
+   "song": "Silver Screen",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_b207da3d-4baf-485a-98e1-657602479b3a",
+   "artist": "Horizon",
+   "song": "Up In The Air",
+   "genre": "electronic",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_b876b54b-6007-4d36-a6f4-efed8829d5fc",
+   "artist": "Centenary",
+   "song": "Sick Of Waiting",
+   "genre": "reggae",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_b8a79d39-346e-4258-a810-572b3b2c9ab1",
+   "artist": "Ritual Slaughter",
+   "song": "Hypersleep",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_b8d6f3eb-f2d6-4342-af90-6d09f5257b6b",
+   "artist": "Vinegar Stroke",
+   "song": "Athazagora",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_b92cb1ca-baa9-4c74-b6dc-36389671ed76",
+   "artist": "Frank O Pinions",
+   "song": "Reluctant Auteur",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_bacbb01f-b877-4d62-8050-992f1d85543a",
+   "artist": "Fake Eyes",
+   "song": "I'm A Mess",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_baea951d-526a-49aa-8329-c8de676341fb",
+   "artist": "Sunny Side Up",
+   "song": "1,2,3,4,5,6 Pick Up Sticks",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_bb45cf1a-4c58-4fe3-88ea-97ef27527507",
+   "artist": "Firefly",
+   "song": "East To West",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_bb6d72a2-63ba-405e-a2c1-c7442b4190bb",
+   "artist": "Ben James",
+   "song": "Yesterday",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_bbf40b5a-8ef9-4aec-a6c3-8b8706eb2ba0",
+   "artist": "Skipsam Soo",
+   "song": "Hark The Herald Angels Sing",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_bc964128-da16-4e4c-af95-4d1211e78c70",
+   "artist": "Firefly",
+   "song": "Rock n Roll Junkie",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_bdcc429e-ed95-40d3-a1af-bad268d66b25",
+   "artist": "Firefly",
+   "song": "Share It With You",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_bdd109ec-d5dd-4d91-92ad-66b679518026",
+   "artist": "Juniper",
+   "song": "All I Want",
+   "genre": "world_folk",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_c228818e-eabe-434b-9d60-2fb84a6c5b2a",
+   "artist": "Firefly",
+   "song": "Old Blue Jeans",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_c2330200-ad8e-4848-8c2b-b70612f4b80e",
+   "artist": "Firefly",
+   "song": "Straight To The Heart",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_c2ba72ec-cf74-4155-a7c1-ddd921ac41d3",
+   "artist": "Greenbacks",
+   "song": "Thinking It's a Sign",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_c6d73235-1dd5-4085-a3b3-50a3466c6168",
+   "artist": "Centenary",
+   "song": "Stay or Leave",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_c70471f9-9c4a-41c9-b8f8-20ac38847a8e",
+   "artist": "Holy Magick",
+   "song": "Old Friends",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_c8752696-4ae5-4e47-b2ad-622496966fa9",
+   "artist": "The Followers",
+   "song": "Try Anything",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_c8f42ad5-5a2f-4398-b9d9-207fd4fcc551",
+   "artist": "The Followers",
+   "song": "Hand Drawn",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_ca080447-fe99-4f6d-98c9-c69b68dacba3",
+   "artist": "The Followers",
+   "song": "Hold Me",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_cc3e4991-6cce-40fe-a917-81a4fbb92ea6",
+   "artist": "Liquid Biscuit",
+   "song": "Into The Well",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_cc7f7675-d3c8-4a49-a2d7-a8959b694004",
+   "artist": "Firefly",
+   "song": "Glory Days",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_cda46831-26d1-4dd8-ac50-6004d27d45dd",
+   "artist": "Sunny SIde Up",
+   "song": "I Had A Little Pony",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_cff5bcde-6a15-4c5b-b529-e1c528c46335",
+   "artist": "Firefly",
+   "song": "Live Together",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_d028d7c2-45c1-4846-b7df-4964238fd460",
+   "artist": "Fr\u00f6st",
+   "song": "Scars On The Lining",
+   "genre": "electronic",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_d2401d3d-967c-46be-b9a0-3da571105158",
+   "artist": "Frank Sermon",
+   "song": "Creatures Of The Night",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_d4262245-3143-4c05-8423-6cbdc6253042",
+   "artist": "Fr\u00f6st",
+   "song": "Crackling On The Wire",
+   "genre": "electronic",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_d45bb3a6-eb80-44b3-b2ef-56cc9d5b4914",
+   "artist": "Sunny SIde Up",
+   "song": "Boys & Girls Come Out To Play",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_d4df499c-e394-4753-b459-e167e6a58bad",
+   "artist": "Holy Magick",
+   "song": "Crystal Observatory",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_d4fe2408-c123-4739-93bb-22f558ae99d7",
+   "artist": "Firefly",
+   "song": "Music Makes Me",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_d624037a-1a76-4dd9-9e60-4ba380748a0b",
+   "artist": "The Followers",
+   "song": "Kryptonite",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_d7d28204-a8ac-4c2b-bb3c-c941f4a00b85",
+   "artist": "James Graydon",
+   "song": "Our Love",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_d890ff35-300d-49f2-8054-49ab47262987",
+   "artist": "Juniper",
+   "song": "God Knows",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_d8f0e410-5761-4d4a-9000-effe11089bbd",
+   "artist": "Battlestar",
+   "song": "This Town",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_dbb07bdc-2706-4e67-8b59-43f98cf1608a",
+   "artist": "FNDEF",
+   "song": "Lifes Changes",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_dc61c44e-a771-47a9-8934-a0eb8f3e08ac",
+   "artist": "Modified Freq",
+   "song": "Take You Away",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_dda2c057-6d73-43fa-a130-d7d6562c09ca",
+   "artist": "Modified Freq",
+   "song": "Fire",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_de22c812-b5c3-4c7d-92aa-f62faf8b63f7",
+   "artist": "Iain Kerr & Friends",
+   "song": "I Need Your Sunshine",
+   "genre": "blues",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_dfb0e076-cb6b-4dcc-9934-c60070ff04d7",
+   "artist": "Firefly",
+   "song": "Ancient Voices",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_e1108928-9776-434c-bc57-c32dfdb7839c",
+   "artist": "HoundedSoul",
+   "song": "Dear You",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_e2ccbc17-44bf-431a-af2b-4cf2fbd19a72",
+   "artist": "Firefly",
+   "song": "Power Of Two",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_e2e4ce50-cd0d-4144-809d-4cf8c8e4912e",
+   "artist": "Fr\u00f6st",
+   "song": "\u00c9ternelle",
+   "genre": "electronic",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_e37cdb09-e648-4e9b-bc06-d178a964161c",
+   "artist": "Firefly",
+   "song": "Island Time",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_e62afdcd-0c96-4bee-80c7-1c17b897a6d7",
+   "artist": "Juniper",
+   "song": "Triangles",
+   "genre": "world_folk",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_e9336d31-c0df-4c91-be2b-7c4420c9cd34",
+   "artist": "Sunny SIde Up",
+   "song": "Old Mother Hubbard",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_ea29ab4d-7f72-4331-b2a4-d3945c754211",
+   "artist": "Skipsam Soo",
+   "song": "We Wish You A Merry Christmas",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_ea898682-08e7-4818-b516-8c0e10a4c20a",
+   "artist": "Skipsam Soo",
+   "song": "O Come All Ye Faithful",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_ebea0f1d-8e23-469e-8eed-5269a9c684f0",
+   "artist": "Holy Magick",
+   "song": "It's Your Money",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_ed7576a1-2fed-4736-8368-74ac347a0718",
+   "artist": "Vinegar Stroke",
+   "song": "Robs Song",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_ed90a89a-bf22-444d-af3d-d9ac3896ebd2",
+   "artist": "Firefly",
+   "song": "Seize The Day",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_ee082817-dbda-4fbf-b5aa-8dce2320ae35",
+   "artist": "Kuehnel",
+   "song": "You",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_ef1510e0-ba23-4b59-ba53-14181d73f213",
+   "artist": "PaletteFace",
+   "song": "Mr Know It All",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_f0101ed8-7c32-4744-8b2a-1b621cb4833b",
+   "artist": "FNDEF",
+   "song": "Can You Hear Me",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_f0c565c5-fc73-4da1-b979-0fac0167f671",
+   "artist": "Sunny SIde Up",
+   "song": "Diddle Dumpling My Son John",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_f40ffd10-4e8b-41e6-bd8a-971929ca9138",
+   "artist": "The Unfortunates",
+   "song": "Cleaner",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_f4b735de-14b1-4091-a9ba-c8b30c0740a7",
+   "artist": "Drawing Hands",
+   "song": "Nature Of",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_f4d79498-4ba0-4813-9b9e-986374242573",
+   "artist": "Andy Bennett",
+   "song": "Baby Let Me Hold You Tonight",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_f76e2c13-9a9a-4cac-b6dd-45b5111aac6d",
+   "artist": "Sour Cherry",
+   "song": "Embarrassment",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_f97e0ccd-e2a1-4da9-b8b8-c58e11adc4d9",
+   "artist": "Ben James",
+   "song": "1973",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_f9a1d21b-bfc7-45e1-b744-c57d0a0880c3",
+   "artist": "Halos On Hooligans",
+   "song": "Perpetual Fright",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_f9e58f4d-e361-4598-9c9a-d0a83529cc68",
+   "artist": "Sunny SIde Up",
+   "song": "Rock A Bye Baby",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_fa46f72c-696d-45bc-bcc5-2b3305800565",
+   "artist": "Fr\u00f6st",
+   "song": "La Venus D'Argent ",
+   "genre": "electronic",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_faad432d-6ad0-492d-96f1-321eeb9685b5",
+   "artist": "Holy Magick",
+   "song": "Hungry Mind",
+   "genre": "electronic",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_fac94d9a-59da-4f83-9027-3eafe082ad16",
+   "artist": "Calculus",
+   "song": "Enouement",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_fc3c9e48-e2ac-4088-af65-68404baa7f12",
+   "artist": "Ben James",
+   "song": "We Were Young",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_fcd1937f-2b21-4a78-889a-7b7e63e0ebdd",
+   "artist": "Firefly",
+   "song": "A Million Things",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_fd6e4b4a-f33a-4f3c-aa6e-7c65fd5dc0bc",
+   "artist": "Firefly",
+   "song": "Let's Get Lost",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_fe3ae408-d35f-4c17-aa33-402238725a9d",
+   "artist": "Holy Magick",
+   "song": "Hold Your Own",
+   "genre": "rock",
+   "has_vocals": true
+  }
+ ],
+ "valid": [
+  {
+   "name": "moises_01c8ba69-8eee-485b-bab0-41a76f9e8892",
+   "artist": "Horizon",
+   "song": "Get It Together",
+   "genre": "electronic",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_25be35fb-ab11-485c-9b71-4fcb46ef3c2a",
+   "artist": "Iain Kerr & Friends",
+   "song": "I Dont Need That Doctor",
+   "genre": "blues",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_260c431b-72d4-4ac6-bae5-ee49ce5c0fe4",
+   "artist": "The Followers",
+   "song": "Radio",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_2973adc9-6bf8-4422-9f7a-6fd0038eb565",
+   "artist": "Sunny SIde Up",
+   "song": "Over The Hills & Far Away",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_2c020edb-5947-4fa7-afea-ebc592cea683",
+   "artist": "Ritual Slaughter",
+   "song": "Chaos Engine",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_35983cdd-3903-46cb-b184-f96274ced57b",
+   "artist": "ProRata",
+   "song": "Broken",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_3c3b5fdb-f15e-4ba4-884a-b083ce2426c6",
+   "artist": "Skipsam Soo",
+   "song": "The First Noel",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_3e389000-8fdc-4b63-b8b8-ab044273790d",
+   "artist": "Holy Magick",
+   "song": "Is It All On Me",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_3e656eec-84d4-4a45-b410-d3817d849f92",
+   "artist": "Firefly",
+   "song": "You Can Bring The Sunshine",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_5640831d-7853-4d06-8166-988e2844b652",
+   "artist": "Holy Magick",
+   "song": "Even Though",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_5f04798d-c7be-4b8a-90bd-1fcd9946e875",
+   "artist": "Firefly",
+   "song": "The Black Dog",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_6ceda40a-88bc-4e98-87c3-dd5c91725d41",
+   "artist": "Holy Magick",
+   "song": "Lifeboat",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_704f1de9-1d02-4c2b-af05-107a7700a51d",
+   "artist": "The Followers",
+   "song": "Long Live Rock And Roll",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_731893c6-67b9-42f0-aea6-d1f70c2c9870",
+   "artist": "Holy Magick",
+   "song": "Below",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_747d5c98-665b-4470-a696-7a6cf6968ef1",
+   "artist": "Skipsam Soo",
+   "song": "Joy To The World",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_7524054e-dc67-47e0-8c26-ea1d4d70d2fb",
+   "artist": "Centenary",
+   "song": "Here I Stay",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_765d5131-afd9-4ad7-8786-8bef5705c1c2",
+   "artist": "Strugzy",
+   "song": "RW",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_8042b88a-6179-406b-9ec4-b45a4cdd4a71",
+   "artist": "Rivum",
+   "song": "Go Quiet",
+   "genre": "rap",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_8427760a-b82e-4136-8f12-dfd53cad9bc9",
+   "artist": "Sunny SIde Up",
+   "song": "A Tisket a Tasket",
+   "genre": "pop",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_ad6c3742-e517-42eb-9dec-e74ed05387cc",
+   "artist": "Firefly",
+   "song": "Country Heart",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_bc1f2967-f834-43bd-aadc-95afc897cfe7",
+   "artist": "Juniper",
+   "song": "Nice To Be Home",
+   "genre": "singer_songwriter",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_bd065894-3521-415f-b39f-5a6980f024fb",
+   "artist": "Virtual Tongues",
+   "song": "Myeloma",
+   "genre": "rock",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_e3ab3975-033b-40e2-b538-09396b3d4244",
+   "artist": "Centenary",
+   "song": "By Now",
+   "genre": "reggae",
+   "has_vocals": true
+  },
+  {
+   "name": "moises_e4de8632-6f69-4c63-8081-f4c2b77b40df",
+   "artist": "Holy Magick",
+   "song": "The Death Of Me",
+   "genre": "rock",
+   "has_vocals": true
+  }
+ ],
+ "test_musdb": [],
+ "gain": {
+  "moises_0f5fb60c-51d4-4618-871d-650c9e927b79": 0.9071619199417007,
+  "moises_5f04798d-c7be-4b8a-90bd-1fcd9946e875": 0.8350620617222255,
+  "moises_78ef22ce-472f-4f82-8656-16df73b9465f": 0.9593132906972858
+ }
+}

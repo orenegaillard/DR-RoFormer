@@ -4,21 +4,23 @@
 
 DR-RoFormer (Dual-Rate RoFormer) is a 2-stem (vocals / instrumental) music source separation model, built as a plug-in for ZFTurbo's [Music-Source-Separation-Training](https://github.com/ZFTurbo/Music-Source-Separation-Training) (MSST). It is compared against a Mel-Band RoFormer trained in the same code, on the same data, with the same recipe and number of steps.
 
-**Paper:** Orène Gaillard, *DR-RoFormer: A Dual-Rate RoPE Transformer for Vocal/Instrumental Separation, with Matched Comparisons to Mel-Band RoFormer*, preprint, Zenodo, 2026. [doi:10.5281/zenodo.24891525](https://doi.org/10.5281/zenodo.24891525). PDF and LaTeX source: `paper/`.
+**Paper:** Orène Gaillard, *DR-RoFormer: A Dual-Rate RoPE Transformer for Vocal/Instrumental Separation, with Matched Short-Schedule Comparisons to Mel-Band RoFormer*, preprint, version 2, Zenodo, 2026. [doi:10.5281/zenodo.25565823](https://doi.org/10.5281/zenodo.25565823) (tag `paper-v2`; all versions: [10.5281/zenodo.24891525](https://doi.org/10.5281/zenodo.24891525)). PDF and LaTeX source: `paper/`.
 
 ## Results (MUSDB18-HQ test set, 50 songs)
 
 | Pair | Params | Steps × batch | Vocal cSDR (median) | Paired difference [95% CI] | Better on |
 |---|---|---|---|---|---|
-| S: DR-S vs Mel-S | 14.9M vs 26.2M (MAC-matched) | 10k × 8, fp16 | 6.16 vs 3.62 dB | +2.18 dB [1.85, 2.56] | 49/50 songs |
+| S, seed 0: DR-S vs Mel-S | 14.9M vs 26.2M (MAC-matched) | 10k × 8, fp16 | 6.16 vs 3.62 dB | +2.18 dB [1.85, 2.56] | 49/50 songs |
+| S, seed 1 | same | same | 6.25 vs 3.53 dB | +2.32 dB [1.97, 2.76] | 50/50 songs |
+| S-40k, MUSDB18-HQ only | same | 40k × 8, bf16 | 8.47 vs 6.47 dB | +2.06 dB [1.81, 2.23] | 48/50 songs |
 | M: DR-M vs Mel-M | 87.4M vs 86.6M | 12k × 32, bf16 | 8.23 vs 7.38 dB | +0.69 dB [0.62, 0.79] | 46/50 songs |
 
-The paired difference is the median of the per-song differences, with a percentile bootstrap interval over songs. Instrumental cSDR: +2.15 dB (S) and +0.72 dB (M). Per-song scores of all four models are in `results/`, and the M validation curves in `results/valid_curves_M.dat`.
+The paired difference is the median of the per-song differences, with a percentile bootstrap interval over songs. Instrumental cSDR: +2.15 and +2.28 dB (S, two seeds), +2.07 dB (S-40k) and +0.72 dB (M). Per-song scores of all models are in `results/`, and the M validation curves in `results/valid_curves_M.dat`.
 
 What these numbers do not show (details in the paper, Section 6):
-- **One training run per model.** The intervals describe variation over songs, not over training runs.
-- **Several components differ at once** (tokenizer, dual-rate body, input scaling, mixer, fusion), and the ablations that would attribute the gain have not been run. Every component is a switch in the config.
-- **Part of the early lead is faster training.** In the M pair the validation gap went from about 1.5 dB to 0.42 dB over training while data were added, and DR-M equalled Mel-M's final validation score at step 7,000 of 12,000.
+- **Few training runs.** Two seeds for the 10k S pair, one for the others. The intervals describe variation over songs, not over training runs.
+- **Several components differ at once** (tokenizer, dual-rate body, input scaling, mixer, fusion), and only short runs separate them: after 4k steps, the tokenizer alone (A-S, 4.4M params) gives about three quarters of the S gain on validation. Every component is a switch in the config.
+- **The lead shrinks with training.** In the S-40k pair the validation gap went from 2.39 dB at 10k steps to 1.75 dB at 40k. In the M pair the validation gap went from about 1.5 dB to 0.42 dB over training while data were added, and DR-M equalled Mel-M's final validation score at step 7,000 of 12,000.
 - **Small data and short training.** Absolute scores are far below those of public community models trained on much more data for much longer. **This is not a state-of-the-art claim.**
 - One test song with very quiet vocals (PR - Happy Daze) is a clear failure of DR-M: its vocal estimate is almost silent.
 
@@ -71,13 +73,13 @@ msst_integration/
   resumable.py          checkpoint / EMA / optimiser / schedule helpers
   wandb_logger.py       live curves, metrics and audio excerpts on wandb.ai (optional, never fatal)
 configs/
-  dr_roformer/          DR-RoFormer S (proxy) and M (full size)
-  baseline/             Mel-Band RoFormer S and M with the identical recipe
+  dr_roformer/          DR-RoFormer S (proxy) and M (full size); A-S (tokenizer only, paper v2)
+  baseline/             Mel-Band RoFormer S and M with the identical recipe; S variants of paper v2 (learning rates, band level)
   pools.py              unpaired source pools (e.g. solo singing) mixed into MSST's random-mixing dataset
 configs/pools/          the vocal pools of the M runs (paths are placeholders)
 tests/                  pytest suite (CPU / MPS)
-results/                per-song MUSDB18-HQ test scores of the four models; M validation curves
-data_lists/             song lists: MUSDB18-HQ/MoisesDB split, Cambridge-MT and MedleyDB songs kept after screening
+results/                per-song MUSDB18-HQ test scores of the paper's models; M validation curves; valid_logs/: validation scores of the S runs
+data_lists/             song lists: MUSDB18-HQ and MoisesDB splits, Cambridge-MT and MedleyDB songs kept after screening
 data_sources/           Cambridge-MT download list; MUSDB18-HQ test songs (excluded from every training source)
 paper/                  LaTeX source of the paper
 tools/
@@ -395,13 +397,13 @@ Each switch can be set in the YAML or on the command line with `--set`, for exam
 ```bibtex
 @misc{gaillard2026drroformer,
   title     = {{DR-RoFormer}: A Dual-Rate {RoPE} Transformer for Vocal/Instrumental Separation,
-               with Matched Comparisons to {Mel-Band RoFormer}},
+               with Matched Short-Schedule Comparisons to {Mel-Band RoFormer}},
   author    = {Gaillard, Or{\`e}ne},
   year      = {2026},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.24891525},
-  url       = {https://doi.org/10.5281/zenodo.24891525},
-  note      = {Preprint}
+  doi       = {10.5281/zenodo.25565823},
+  url       = {https://doi.org/10.5281/zenodo.25565823},
+  note      = {Preprint, version 2}
 }
 ```
 
